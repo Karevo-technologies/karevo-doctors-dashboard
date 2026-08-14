@@ -1,0 +1,45 @@
+"use client";
+
+import { useState, type ReactNode } from "react";
+import {
+  Home01Icon,
+  Search01Icon,
+  Task01Icon,
+  Clock01Icon,
+  UserGroupIcon,
+} from "@hugeicons/core-free-icons";
+import { ProtectedRoute } from "@/components/dashboards/shared/ProtectedRoute";
+import { Navbar } from "@/components/dashboards/shared/Navbar";
+import { Sidebar, type SidebarItem } from "@/components/dashboards/shared/Sidebar";
+
+const NAV_ITEMS: SidebarItem[] = [
+  { href: "/dashboards/organization", label: "Dashboard", icon: Home01Icon, exact: true },
+  { href: "/dashboards/organization/search", label: "Find a Patient", icon: Search01Icon },
+  { href: "/dashboards/organization/requests", label: "Requests", icon: Task01Icon },
+  { href: "/dashboards/organization/activity", label: "Activity Log", icon: Clock01Icon },
+  { href: "/dashboards/organization/users", label: "Users", icon: UserGroupIcon },
+];
+
+export default function OrganizationDashboardLayout({ children }: { children: ReactNode }) {
+  const [mobileNavOpen, setMobileNavOpen] = useState(false);
+
+  return (
+    <ProtectedRoute>
+      <div className="flex h-screen bg-background">
+        <Sidebar
+          items={NAV_ITEMS}
+          dashboardLabel="Organization Dashboard"
+          mobileOpen={mobileNavOpen}
+          onMobileOpenChange={setMobileNavOpen}
+        />
+        <div className="flex flex-1 flex-col overflow-hidden">
+          <Navbar
+            searchHref="/dashboards/organization/search"
+            onMenuClick={() => setMobileNavOpen(true)}
+          />
+          <main className="flex-1 overflow-y-auto bg-muted/30 p-6">{children}</main>
+        </div>
+      </div>
+    </ProtectedRoute>
+  );
+}
