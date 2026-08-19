@@ -2,11 +2,17 @@
 
 import { useState } from "react";
 import { HugeiconsIcon } from "@hugeicons/react";
-import { AlertCircleIcon, CheckmarkCircle01Icon, Search01Icon } from "@hugeicons/core-free-icons";
-import { findPatientByKid, type PatientSearchResult } from "@/mock/patientData";
+import {
+  AlertCircleIcon,
+  CheckmarkCircle01Icon,
+  Search01Icon,
+  UserAdd01Icon,
+} from "@hugeicons/core-free-icons";
+import type { PatientSearchResult } from "@/mock/patientData";
 import { useOrgData } from "@/context/OrgDataContext";
 import { PatientSearchBar } from "@/components/dashboards/organization/PatientSearchBar";
 import { RequestForm } from "@/components/dashboards/organization/RequestForm";
+import { AddPatientModal } from "@/components/dashboards/organization/AddPatientModal";
 import { Modal } from "@/components/common/Modal";
 import { Badge, BADGE_VARIANT_CLASSES } from "@/components/common/Badge";
 import { Button } from "@/components/common/Button";
@@ -17,11 +23,12 @@ import { cn } from "@/lib/utils";
 type SearchState = "idle" | "searching" | "found" | "not-found";
 
 export default function OrganizationSearchPage() {
-  const { submitRequest } = useOrgData();
+  const { submitRequest, findPatient } = useOrgData();
   const [state, setState] = useState<SearchState>("idle");
   const [result, setResult] = useState<PatientSearchResult | null>(null);
   const [lastQuery, setLastQuery] = useState("");
   const [formOpen, setFormOpen] = useState(false);
+  const [addPatientOpen, setAddPatientOpen] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [submitted, setSubmitted] = useState(false);
 
@@ -31,10 +38,17 @@ export default function OrganizationSearchPage() {
     setLastQuery(kidNumber);
     // Simulated network delay for the mock search call
     setTimeout(() => {
-      const patient = findPatientByKid(kidNumber);
+      const patient = findPatient(kidNumber);
       setResult(patient);
       setState(patient ? "found" : "not-found");
     }, 500);
+  };
+
+  const handlePatientCreated = (patient: PatientSearchResult) => {
+    setResult(patient);
+    setLastQuery(patient.kidNumber);
+    setSubmitted(false);
+    setState("found");
   };
 
   const handleSubmitRequest = (recordType: string, reason: string) => {
@@ -55,11 +69,21 @@ export default function OrganizationSearchPage() {
 
   return (
     <div className="mx-auto max-w-2xl space-y-6">
-      <div>
-        <h1 className="text-xl font-semibold text-foreground">Find a Patient</h1>
-        <p className="mt-1 text-sm text-muted-foreground">
-          Search by K-ID number to request access to their records.
-        </p>
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div>
+          <h1 className="text-xl font-semibold text-foreground">Find a Patient</h1>
+          <p className="mt-1 text-sm text-muted-foreground">
+            Search by K-ID number to request access to their records.
+          </p>
+        </div>
+        <Button
+          variant="outline"
+          className="h-auto shrink-0 rounded-full px-4 py-2.5"
+          onClick={() => setAddPatientOpen(true)}
+        >
+          <HugeiconsIcon icon={UserAdd01Icon} size={16} />
+          Add Patient
+        </Button>
       </div>
 
       <PatientSearchBar onSearch={handleSearch} loading={state === "searching"} />
@@ -116,23 +140,32 @@ export default function OrganizationSearchPage() {
 
       {state === "not-found" && (
         <Card className="rounded-2xl">
-          <CardContent className="flex items-start gap-3">
-            <div
-              className={cn(
-                "flex size-9 shrink-0 items-center justify-center rounded-full",
-                BADGE_VARIANT_CLASSES.declined
-              )}
+          <CardContent className="flex items-start justify-between gap-4">
+            <div className="flex items-start gap-3">
+              <div
+                className={cn(
+                  "flex size-9 shrink-0 items-center justify-center rounded-full",
+                  BADGE_VARIANT_CLASSES.declined
+                )}
+              >
+                <HugeiconsIcon icon={AlertCircleIcon} size={17} />
+              </div>
+              <div>
+                <p className="text-sm font-semibold text-foreground">
+                  No patient found with this K-ID number
+                </p>
+                <p className="mt-0.5 text-sm text-muted-foreground">
+                  Check the number ({lastQuery}) and try again, or add them as a new patient.
+                </p>
+              </div>
+            </div>
+            <Button
+              variant="outline"
+              className="h-auto shrink-0 rounded-full px-4 py-2.5"
+              onClick={() => setAddPatientOpen(true)}
             >
-              <HugeiconsIcon icon={AlertCircleIcon} size={17} />
-            </div>
-            <div>
-              <p className="text-sm font-semibold text-foreground">
-                No patient found with this K-ID number
-              </p>
-              <p className="mt-0.5 text-sm text-muted-foreground">
-                Check the number ({lastQuery}) and try again.
-              </p>
-            </div>
+              Add Patient
+            </Button>
           </CardContent>
         </Card>
       )}
@@ -144,6 +177,12 @@ export default function OrganizationSearchPage() {
           onSubmit={handleSubmitRequest}
         />
       </Modal>
+
+      <AddPatientModal
+        open={addPatientOpen}
+        onClose={() => setAddPatientOpen(false)}
+        onCreated={handlePatientCreated}
+      />
     </div>
   );
 }
