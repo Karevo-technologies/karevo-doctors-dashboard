@@ -1,8 +1,8 @@
 "use client";
 
-import { useRef, useState, type FormEvent } from "react";
+import { useState, type FormEvent } from "react";
 import { HugeiconsIcon } from "@hugeicons/react";
-import { CheckmarkCircle01Icon, FileUploadIcon } from "@hugeicons/core-free-icons";
+import { CheckmarkCircle01Icon } from "@hugeicons/core-free-icons";
 import { Modal } from "@/components/common/Modal";
 import { Button } from "@/components/common/Button";
 import { BADGE_VARIANT_CLASSES } from "@/components/common/Badge";
@@ -16,40 +16,49 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { RECORD_TYPES } from "@/mock/requestData";
-import { useOrgData } from "@/context/OrgDataContext";
-import type { PatientRecord } from "@/mock/patientRecordsData";
+import { api, ApiError, RECORD_TYPE_OPTIONS, type UploadedRecordView } from "@/lib/api";
 import { cn } from "@/lib/utils";
 
 interface UploadRecordModalProps {
   open: boolean;
   onClose: () => void;
   kidNumber: string;
-  onUploaded?: (record: PatientRecord) => void;
+  onUploaded?: (record: UploadedRecordView) => void;
 }
 
-// Attaches a record file directly to a patient's profile — no patient approval required,
-// unlike the request/approve flow in RequestForm.
+const today = () => new Date().toISOString().slice(0, 10);
+
+// Adds a text record straight to a patient's profile (POST /org/patients/:id/records).
+// No patient approval is needed to add a record; reading records needs a visit or consent.
 export function UploadRecordModal({ open, onClose, kidNumber, onUploaded }: UploadRecordModalProps) {
-  const { uploadRecord } = useOrgData();
-  const fileInputRef = useRef<HTMLInputElement>(null);
   const [title, setTitle] = useState("");
   const [recordType, setRecordType] = useState("");
+  const [issuedDate, setIssuedDate] = useState(today);
+  const [summary, setSummary] = useState("");
+  const [details, setDetails] = useState("");
   const [notes, setNotes] = useState("");
-  const [file, setFile] = useState<File | null>(null);
   const [touched, setTouched] = useState(false);
-  const [uploaded, setUploaded] = useState<PatientRecord | null>(null);
+  const [submitting, setSubmitting] = useState(false);
+  const [error, setError] = useState("");
+  const [uploaded, setUploaded] = useState<UploadedRecordView | null>(null);
 
-  const isValid = title.trim() !== "" && recordType !== "" && file !== null;
+  const isValid =
+    title.trim().length >= 2 &&
+    recordType !== "" &&
+    !!issuedDate &&
+    summary.trim().length >= 2 &&
+    details.trim().length >= 1;
 
   const reset = () => {
     setTitle("");
     setRecordType("");
+    setIssuedDate(today());
+    setSummary("");
+    setDetails("");
     setNotes("");
-    setFile(null);
     setTouched(false);
+    setError("");
     setUploaded(null);
-    if (fileInputRef.current) fileInputRef.current.value = "";
   };
 
   const handleClose = () => {
@@ -57,19 +66,37 @@ export function UploadRecordModal({ open, onClose, kidNumber, onUploaded }: Uplo
     onClose();
   };
 
-  const handleSubmit = (e: FormEvent) => {
+  const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
     setTouched(true);
-    if (!isValid || !file) return;
-    const record = uploadRecord({
-      kidNumber,
-      title: title.trim(),
-      recordType,
-      fileName: file.name,
-      notes: notes.trim(),
-    });
-    setUploaded(record);
-    onUploaded?.(record);
+    if (!isValid) return;
+    const option = RECORD_TYPE_OPTIONS.find((o) => o.type === recordType);
+    if (!option) return;
+    setSubmitting(true);
+    setError("");
+    try {
+      const record = await api<UploadedRecordView>(
+        `/org/patients/${encodeURIComponent(kidNumber)}/records`,
+        {
+          method: "POST",
+          body: {
+            title: title.trim(),
+            type: option.type,
+            category: option.category,
+            issuedDate,
+            summary: summary.trim(),
+            details: details.trim(),
+            ...(notes.trim() ? { notes: notes.trim() } : {}),
+          },
+        },
+      );
+      setUploaded(record);
+      onUploaded?.(record);
+    } catch (err) {
+      setError(err instanceof ApiError ? err.display : "Couldn't upload the record. Please try again.");
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   return (
@@ -85,9 +112,9 @@ export function UploadRecordModal({ open, onClose, kidNumber, onUploaded }: Uplo
             <HugeiconsIcon icon={CheckmarkCircle01Icon} size={28} />
           </div>
           <div className="animate-in fade-in slide-in-from-bottom-1 duration-300">
-            <p className="font-semibold text-foreground">{uploaded.title} was uploaded</p>
+            <p className="font-semibold text-foreground">{uploaded.title ?? uploaded.type} was uploaded</p>
             <p className="mt-1 text-sm text-muted-foreground">
-              It now appears on this patient&apos;s record list.
+              It&apos;s now in {uploaded.patient.name}&apos;s Karevo records.
             </p>
           </div>
           <Button className="mt-2 h-auto rounded-full px-5 py-2.5" onClick={handleClose}>
@@ -101,48 +128,72 @@ export function UploadRecordModal({ open, onClose, kidNumber, onUploaded }: Uplo
             <Input
               value={title}
               onChange={(e) => setTitle(e.target.value)}
-              placeholder="Blood Test Result — June 2026"
+              placeholder="Full blood count — June 2026"
+              maxLength={120}
             />
-            {touched && !title.trim() && (
+            {touched && title.trim().length < 2 && (
               <p className="text-xs text-destructive">Record title is required</p>
             )}
           </div>
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <div className="space-y-1.5">
+              <Label>Record Type</Label>
+              <Select value={recordType} onValueChange={(v) => setRecordType(v ?? "")}>
+                <SelectTrigger className="w-full">
+                  <SelectValue placeholder="Select record type" />
+                </SelectTrigger>
+                <SelectContent>
+                  {RECORD_TYPE_OPTIONS.map(({ type }) => (
+                    <SelectItem key={type} value={type}>
+                      {type}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+              {touched && !recordType && (
+                <p className="text-xs text-destructive">Record type is required</p>
+              )}
+            </div>
+            <div className="space-y-1.5">
+              <Label>Date Issued</Label>
+              <Input
+                type="date"
+                value={issuedDate}
+                max={today()}
+                onChange={(e) => setIssuedDate(e.target.value)}
+              />
+            </div>
+          </div>
           <div className="space-y-1.5">
-            <Label>Record Type</Label>
-            <Select value={recordType} onValueChange={(v) => setRecordType(v ?? "")}>
-              <SelectTrigger className="w-full">
-                <SelectValue placeholder="Select record type" />
-              </SelectTrigger>
-              <SelectContent>
-                {RECORD_TYPES.map((type) => (
-                  <SelectItem key={type} value={type}>
-                    {type}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-            {touched && !recordType && (
-              <p className="text-xs text-destructive">Record type is required</p>
+            <Label>Summary</Label>
+            <Input
+              value={summary}
+              onChange={(e) => setSummary(e.target.value)}
+              placeholder="All markers within normal range"
+              maxLength={500}
+            />
+            {touched && summary.trim().length < 2 && (
+              <p className="text-xs text-destructive">A one-line summary is required</p>
             )}
           </div>
           <div className="space-y-1.5">
-            <Label>File</Label>
-            <label className="flex cursor-pointer items-center gap-2 rounded-lg border border-dashed border-border px-3.5 py-2.5 text-sm text-muted-foreground hover:bg-muted">
-              <HugeiconsIcon icon={FileUploadIcon} size={16} className="shrink-0" />
-              <span className="truncate">{file ? file.name : "Choose a file to upload"}</span>
-              <input
-                ref={fileInputRef}
-                type="file"
-                className="sr-only"
-                onChange={(e) => setFile(e.target.files?.[0] ?? null)}
-              />
-            </label>
-            {touched && !file && <p className="text-xs text-destructive">A file is required</p>}
+            <Label>Details</Label>
+            <Textarea
+              value={details}
+              onChange={(e) => setDetails(e.target.value)}
+              rows={5}
+              maxLength={10000}
+              placeholder="Full results, readings, dosage or findings"
+            />
+            {touched && !details.trim() && (
+              <p className="text-xs text-destructive">Record details are required</p>
+            )}
           </div>
           <div className="space-y-1.5">
-            <Label>Notes (optional)</Label>
-            <Textarea value={notes} onChange={(e) => setNotes(e.target.value)} rows={3} />
+            <Label>Internal Notes (optional)</Label>
+            <Textarea value={notes} onChange={(e) => setNotes(e.target.value)} rows={2} maxLength={2000} />
           </div>
+          {error && <p className="text-xs text-destructive">{error}</p>}
           <div className="flex justify-end gap-3 pt-2">
             <Button
               type="button"
@@ -152,7 +203,7 @@ export function UploadRecordModal({ open, onClose, kidNumber, onUploaded }: Uplo
             >
               Cancel
             </Button>
-            <Button type="submit" className="h-auto rounded-full px-4 py-2.5">
+            <Button type="submit" loading={submitting} className="h-auto rounded-full px-4 py-2.5">
               Upload Record
             </Button>
           </div>

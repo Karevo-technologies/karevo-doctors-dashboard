@@ -20,11 +20,12 @@ import { Button } from "@/components/common/Button";
 import { EmptyState } from "@/components/common/EmptyState";
 import { Card, CardContent } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
+import { api, ApiError, type PatientLookupView } from "@/lib/api";
 
 type SearchState = "idle" | "searching" | "found" | "not-found";
 
 export default function OrganizationSearchPage() {
-  const { submitRequest, findPatient } = useOrgData();
+  const { submitRequest } = useOrgData();
   const [state, setState] = useState<SearchState>("idle");
   const [result, setResult] = useState<PatientSearchResult | null>(null);
   const [lastQuery, setLastQuery] = useState("");
@@ -33,16 +34,21 @@ export default function OrganizationSearchPage() {
   const [submitting, setSubmitting] = useState(false);
   const [submitted, setSubmitted] = useState(false);
 
-  const handleSearch = (kidNumber: string) => {
+  const handleSearch = async (raw: string) => {
+    const kidNumber = raw.trim().toUpperCase();
     setState("searching");
     setSubmitted(false);
     setLastQuery(kidNumber);
-    // Simulated network delay for the mock search call
-    setTimeout(() => {
-      const patient = findPatient(kidNumber);
-      setResult(patient);
-      setState(patient ? "found" : "not-found");
-    }, 500);
+    try {
+      const p = await api<PatientLookupView>(`/org/patients/${encodeURIComponent(kidNumber)}`);
+      const [firstName, ...rest] = p.name.split(/\s+/);
+      setResult({ kidNumber: p.karevoId, firstName, lastName: rest.join(" "), profileExists: true });
+      setState("found");
+    } catch (err) {
+      setResult(null);
+      setState("not-found");
+      if (!(err instanceof ApiError) || err.status !== 404) console.warn(err);
+    }
   };
 
   const handlePatientCreated = (patient: PatientSearchResult) => {

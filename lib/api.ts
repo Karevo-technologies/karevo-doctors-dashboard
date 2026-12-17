@@ -175,3 +175,64 @@ export interface OrgAuthResponse {
   expiresIn: number;
   me: OrgMeView;
 }
+
+export type ShareCategory = "id" | "blood" | "allergies" | "vaccines" | "scripts" | "certificates" | "full";
+
+export interface PatientLookupView extends PatientRef {
+  /** Scopes covered by this organisation's active consents */
+  activeScopes: ShareCategory[];
+  /** End of this organisation's current visit grant, if any */
+  visitExpiresAt: string | null;
+}
+
+export interface OrgRecordView {
+  id: string;
+  title: string | null;
+  type: string;
+  category: ShareCategory;
+  issuedBy: { id: string; name: string };
+  issuedDate: string;
+  summary: string;
+  details: string;
+  notes: string | null;
+  receivedAt: string;
+}
+
+export interface PatientRecordsView {
+  patient: PatientRef;
+  via: "consent" | "visit";
+  records: OrgRecordView[];
+}
+
+export interface UploadedRecordView {
+  id: string;
+  title: string | null;
+  type: string;
+  category: ShareCategory;
+  patient: PatientRef;
+  uploadedBy: { id: string; name: string } | null;
+  issuedDate: string;
+  receivedAt: string;
+}
+
+/**
+ * Record types staff can upload, with the category the API files them under.
+ * Type names match the patient app's icons.
+ */
+export const RECORD_TYPE_OPTIONS: { type: string; category: ShareCategory }[] = [
+  { type: "Blood Test Result", category: "blood" },
+  { type: "Vaccination History", category: "vaccines" },
+  { type: "Prescription", category: "scripts" },
+  { type: "Allergy Record", category: "allergies" },
+  { type: "Medical Certificate", category: "certificates" },
+];
+
+export const CATEGORY_LABEL: Record<ShareCategory, string> = {
+  id: "Identity",
+  blood: "Lab results",
+  allergies: "Allergies",
+  vaccines: "Immunization records",
+  scripts: "Prescriptions",
+  certificates: "Certificates",
+  full: "Full medical history",
+};
