@@ -236,3 +236,33 @@ export const CATEGORY_LABEL: Record<ShareCategory, string> = {
   certificates: "Certificates",
   full: "Full medical history",
 };
+
+export type ConsentStatus = "pending" | "active" | "declined" | "revoked" | "expired";
+
+export interface OrgConsentView {
+  id: string;
+  patient: PatientRef;
+  scope: ShareCategory[];
+  purpose: string;
+  status: ConsentStatus;
+  requestedDays: number;
+  requestedAt: string;
+  requestedBy: { id: string; name: string } | null;
+  grantedDays: number | null;
+  expiresAt: string | null;
+  resolvedAt: string | null;
+  /** Patient's note when declining or revoking */
+  note: string | null;
+}
+
+/** Categories an organisation can ask a patient to share. */
+export const REQUESTABLE_CATEGORIES: ShareCategory[] = [
+  "blood",
+  "vaccines",
+  "scripts",
+  "allergies",
+  "certificates",
+  "full",
+];
+
+export const CONSENT_DAYS = [7, 30, 90] as const;

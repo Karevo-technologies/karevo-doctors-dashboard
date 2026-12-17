@@ -10,7 +10,6 @@ import {
   UserAdd01Icon,
 } from "@hugeicons/core-free-icons";
 import type { PatientSearchResult } from "@/mock/patientData";
-import { useOrgData } from "@/context/OrgDataContext";
 import { PatientSearchBar } from "@/components/dashboards/organization/PatientSearchBar";
 import { RequestForm } from "@/components/dashboards/organization/RequestForm";
 import { AddPatientModal } from "@/components/dashboards/organization/AddPatientModal";
@@ -20,12 +19,12 @@ import { Button } from "@/components/common/Button";
 import { EmptyState } from "@/components/common/EmptyState";
 import { Card, CardContent } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
-import { api, ApiError, type PatientLookupView } from "@/lib/api";
+import { api, ApiError, type OrgConsentView, type PatientLookupView, type ShareCategory } from "@/lib/api";
 
 type SearchState = "idle" | "searching" | "found" | "not-found";
 
 export default function OrganizationSearchPage() {
-  const { submitRequest } = useOrgData();
+  const [requestError, setRequestError] = useState("");
   const [state, setState] = useState<SearchState>("idle");
   const [result, setResult] = useState<PatientSearchResult | null>(null);
   const [lastQuery, setLastQuery] = useState("");
@@ -58,20 +57,22 @@ export default function OrganizationSearchPage() {
     setState("found");
   };
 
-  const handleSubmitRequest = (recordType: string, reason: string) => {
+  const handleSubmitRequest = async (scope: ShareCategory[], requestedDays: number, purpose: string) => {
     if (!result) return;
     setSubmitting(true);
-    setTimeout(() => {
-      submitRequest({
-        kidNumber: result.kidNumber,
-        patientName: `${result.firstName} ${result.lastName}`,
-        recordType,
-        reason,
+    setRequestError("");
+    try {
+      await api<OrgConsentView>("/org/consent-requests", {
+        method: "POST",
+        body: { karevoId: result.kidNumber, scope, purpose, requestedDays },
       });
-      setSubmitting(false);
       setFormOpen(false);
       setSubmitted(true);
-    }, 600);
+    } catch (err) {
+      setRequestError(err instanceof ApiError ? err.display : "Couldn't send the request. Please try again.");
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   return (
@@ -185,6 +186,7 @@ export default function OrganizationSearchPage() {
       <Modal open={formOpen} onClose={() => setFormOpen(false)} title="Send Record Request">
         <RequestForm
           submitting={submitting}
+          error={requestError}
           onCancel={() => setFormOpen(false)}
           onSubmit={handleSubmitRequest}
         />

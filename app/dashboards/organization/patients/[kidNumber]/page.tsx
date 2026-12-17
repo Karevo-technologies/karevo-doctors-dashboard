@@ -18,7 +18,7 @@ import { Button } from "@/components/common/Button";
 import { EmptyState } from "@/components/common/EmptyState";
 import { LoadingSpinner } from "@/components/common/LoadingSpinner";
 import { Card, CardContent } from "@/components/ui/card";
-import { formatDate, formatDateOnly } from "@/utils/formatDate";
+import { PatientRecordList } from "@/components/dashboards/organization/PatientRecordList";
 import { api, CATEGORY_LABEL, type PatientLookupView, type PatientRecordsView } from "@/lib/api";
 import { useApi } from "@/lib/useApi";
 
@@ -40,7 +40,6 @@ export default function PatientProfilePage() {
   const kidNumber = decodeURIComponent(params.kidNumber).trim().toUpperCase();
   const [uploadOpen, setUploadOpen] = useState(false);
   const [scanOpen, setScanOpen] = useState(false);
-  const [expanded, setExpanded] = useState<string | null>(null);
 
   const lookupFetcher = useCallback(
     () => api<PatientLookupView>(`/org/patients/${encodeURIComponent(kidNumber)}`),
@@ -159,42 +158,7 @@ export default function PatientProfilePage() {
           </CardContent>
         </Card>
       ) : (
-        <div className="space-y-3">
-          {records.map((record) => (
-            <Card key={record.id} className="rounded-2xl">
-              <CardContent className="flex flex-col gap-2">
-                <div className="flex flex-wrap items-start justify-between gap-2">
-                  <div className="min-w-0">
-                    <p className="truncate font-semibold text-foreground">{record.title ?? record.type}</p>
-                    <p className="truncate text-xs text-muted-foreground">
-                      {record.issuedBy.name} · issued {formatDateOnly(record.issuedDate)}
-                    </p>
-                  </div>
-                  <Badge label={record.type} variant="neutral" />
-                </div>
-                <p className="text-sm text-foreground">{record.summary}</p>
-                {expanded === record.id && (
-                  <div className="space-y-2 rounded-lg bg-muted/50 p-3 text-sm">
-                    <p className="whitespace-pre-wrap text-foreground">{record.details}</p>
-                    {record.notes && (
-                      <p className="whitespace-pre-wrap text-xs text-muted-foreground">Notes: {record.notes}</p>
-                    )}
-                  </div>
-                )}
-                <div className="flex items-center justify-between">
-                  <p className="text-xs text-muted-foreground">Received {formatDate(record.receivedAt)}</p>
-                  <button
-                    type="button"
-                    className="text-xs font-semibold text-primary hover:underline"
-                    onClick={() => setExpanded(expanded === record.id ? null : record.id)}
-                  >
-                    {expanded === record.id ? "Hide details" : "View details"}
-                  </button>
-                </div>
-              </CardContent>
-            </Card>
-          ))}
-        </div>
+        <PatientRecordList records={records} />
       )}
 
       <UploadRecordModal
