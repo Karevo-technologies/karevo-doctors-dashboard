@@ -16,7 +16,7 @@ export default function AdminDashboardLayout({ children }: { children: ReactNode
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
 
   return (
-    <ProtectedRoute>
+    <ProtectedRoute adminOnly>
       <div className="flex h-screen bg-background">
         <Sidebar
           items={NAV_ITEMS}

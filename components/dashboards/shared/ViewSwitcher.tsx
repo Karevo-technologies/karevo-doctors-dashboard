@@ -19,7 +19,7 @@ const VIEW_META: Record<UserRole, { label: string; icon: IconSvgElement; href: s
 
 // Lets a signed-in user preview both the organization and admin dashboards
 export function ViewSwitcher() {
-  const { role, switchRole } = useAuth();
+  const { role, switchRole, isOrgAdmin } = useAuth();
   const router = useRouter();
 
   const handleSelect = (nextRole: UserRole) => {
@@ -28,6 +28,9 @@ export function ViewSwitcher() {
       router.push(VIEW_META[nextRole].href);
     }
   };
+
+  // Only organisation admins have an admin view to switch to.
+  if (!isOrgAdmin) return null;
 
   return (
     <DropdownMenu>

@@ -1,0 +1,166 @@
+/**
+ * Karevo organisation API client.
+ *
+ * Calls go to a relative `/api/v1`, which next.config.ts rewrites to the API
+ * (API_PROXY_TARGET). Keeping the API same-origin matters: the staff refresh
+ * cookie is `SameSite=Strict`, so a cross-site API would log staff out on
+ * every reload.
+ *
+ * The access token lives in memory only. On a 401 the client refreshes once
+ * through the httpOnly cookie and retries the request.
+ */
+
+const BASE = process.env.NEXT_PUBLIC_API_BASE_URL ?? "/api/v1";
+
+let accessToken: string | null = null;
+let refreshing: Promise<OrgAuthResponse | null> | null = null;
+let onSessionLost: (() => void) | null = null;
+
+export function setAccessToken(token: string | null) {
+  accessToken = token;
+}
+
+/** Called when a refresh fails, so the app can drop to the login page. */
+export function setSessionLostHandler(handler: (() => void) | null) {
+  onSessionLost = handler;
+}
+
+export class ApiError extends Error {
+  status: number;
+  code: string;
+  fields?: Record<string, string>;
+
+  constructor(status: number, code: string, message: string, fields?: Record<string, string>) {
+    super(message);
+    this.status = status;
+    this.code = code;
+    this.fields = fields;
+  }
+
+  /** First field error if there is one, else the message. */
+  get display(): string {
+    return Object.values(this.fields ?? {})[0] ?? this.message;
+  }
+}
+
+async function toApiError(res: Response): Promise<ApiError> {
+  try {
+    const body = await res.json();
+    const e = body?.error;
+    if (e?.message) return new ApiError(res.status, e.code ?? "ERROR", e.message, e.fields);
+  } catch {
+    /* non-JSON body */
+  }
+  return new ApiError(res.status, "ERROR", "Something went wrong. Please try again.");
+}
+
+/** Exchange the refresh cookie for a new session. Single-flight. */
+export function refreshSession(): Promise<OrgAuthResponse | null> {
+  refreshing ??= (async () => {
+    try {
+      const res = await fetch(`${BASE}/org/auth/refresh`, { method: "POST", credentials: "include" });
+      if (!res.ok) {
+        accessToken = null;
+        return null;
+      }
+      const body = (await res.json()) as OrgAuthResponse;
+      accessToken = body.accessToken;
+      return body;
+    } catch {
+      return null;
+    } finally {
+      refreshing = null;
+    }
+  })();
+  return refreshing;
+}
+
+type Options = {
+  method?: "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
+  body?: unknown;
+  query?: Record<string, string | number | undefined>;
+  /** Skip the refresh-and-retry on 401 (auth endpoints). */
+  noRetry?: boolean;
+};
+
+export async function api<T>(path: string, opts: Options = {}): Promise<T> {
+  const qs = opts.query
+    ? "?" +
+      Object.entries(opts.query)
+        .filter(([, v]) => v !== undefined && v !== "")
+        .map(([k, v]) => `${encodeURIComponent(k)}=${encodeURIComponent(String(v))}`)
+        .join("&")
+    : "";
+
+  const send = () =>
+    fetch(`${BASE}${path}${qs}`, {
+      method: opts.method ?? "GET",
+      credentials: "include",
+      headers: {
+        ...(opts.body !== undefined ? { "Content-Type": "application/json" } : {}),
+        ...(accessToken ? { Authorization: `Bearer ${accessToken}` } : {}),
+      },
+      body: opts.body !== undefined ? JSON.stringify(opts.body) : undefined,
+    });
+
+  let res: Response;
+  try {
+    res = await send();
+  } catch {
+    throw new ApiError(0, "NETWORK", "Can't reach Karevo right now. Check your connection.");
+  }
+
+  if (res.status === 401 && !opts.noRetry) {
+    if (await refreshSession()) {
+      res = await send();
+    } else {
+      onSessionLost?.();
+    }
+  }
+
+  if (!res.ok) throw await toApiError(res);
+  if (res.status === 204) return undefined as T;
+  return (await res.json()) as T;
+}
+
+/* ------------------------------------------------------------------ */
+/* Types (mirror karevo-be org DTOs)                                   */
+/* ------------------------------------------------------------------ */
+
+export type Page<T> = { data: T[]; nextCursor: string | null };
+
+export type OrgKind = "hospital" | "insurer" | "pharmacy" | "lab" | "clinic" | "school" | "employer" | "other";
+export type OrgRole = "admin" | "member";
+
+export interface MemberView {
+  id: string;
+  name: string;
+  email: string;
+  role: OrgRole;
+  status: "invited" | "active" | string;
+  createdAt: string;
+  activatedAt: string | null;
+}
+
+export interface OrgProfileView {
+  id: string;
+  name: string;
+  kind: OrgKind;
+  status: "pending" | "verified" | "rejected" | "suspended";
+  cacNumber: string | null;
+  email: string | null;
+  phone: string | null;
+  authorisedPerson: string | null;
+  createdAt: string;
+}
+
+export interface OrgMeView {
+  member: MemberView;
+  org: OrgProfileView;
+}
+
+export interface OrgAuthResponse {
+  accessToken: string;
+  expiresIn: number;
+  me: OrgMeView;
+}
