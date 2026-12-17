@@ -1,6 +1,9 @@
 "use client";
 
+import { useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { ScanPatientQrModal } from "@/components/dashboards/organization/ScanPatientQrModal";
 import { HugeiconsIcon } from "@hugeicons/react";
 import {
   Clock01Icon,
@@ -10,6 +13,7 @@ import {
   AlertCircleIcon,
   ChevronRightIcon,
   InboxIcon,
+  QrCodeScanIcon,
 } from "@hugeicons/core-free-icons";
 import type { IconSvgElement } from "@hugeicons/react";
 import { useAuth } from "@/context/AuthContext";
@@ -46,6 +50,8 @@ const QUICK_ACTIONS: { label: string; description: string; href: string; icon: I
 export default function OrganizationDashboardPage() {
   const { org } = useAuth();
   const { requests, activityLog } = useOrgData();
+  const router = useRouter();
+  const [scanOpen, setScanOpen] = useState(false);
 
   if (!org) return null;
 
@@ -78,6 +84,30 @@ export default function OrganizationDashboardPage() {
   return (
     <div className="mx-auto max-w-4xl space-y-6">
       <OrgProfileCard org={org} />
+
+      <button
+        type="button"
+        onClick={() => setScanOpen(true)}
+        className="flex w-full items-center gap-4 rounded-2xl bg-primary p-5 text-left text-primary-foreground transition-opacity hover:opacity-90"
+      >
+        <div className="flex size-12 shrink-0 items-center justify-center rounded-full bg-white/15">
+          <HugeiconsIcon icon={QrCodeScanIcon} size={22} />
+        </div>
+        <div className="min-w-0 flex-1">
+          <p className="text-base font-semibold">Check in a patient</p>
+          <p className="text-sm opacity-80">Scan the visit QR on their phone to open their records for 2 hours</p>
+        </div>
+        <HugeiconsIcon icon={ChevronRightIcon} size={18} className="shrink-0 opacity-80" />
+      </button>
+
+      <ScanPatientQrModal
+        open={scanOpen}
+        onClose={() => setScanOpen(false)}
+        onVerified={(visit) => {
+          setScanOpen(false);
+          router.push(`/dashboards/organization/patients/${encodeURIComponent(visit.patient.karevoId)}`);
+        }}
+      />
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-4">
         {cards.map((card) => (

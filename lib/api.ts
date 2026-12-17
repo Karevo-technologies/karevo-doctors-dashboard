@@ -159,6 +159,17 @@ export interface OrgMeView {
   org: OrgProfileView;
 }
 
+export interface PatientRef {
+  karevoId: string;
+  name: string;
+}
+
+export interface VisitView {
+  visitId: string;
+  patient: PatientRef;
+  expiresAt: string;
+}
+
 export interface OrgAuthResponse {
   accessToken: string;
   expiresIn: number;
