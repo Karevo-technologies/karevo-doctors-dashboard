@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import { HugeiconsIcon } from "@hugeicons/react";
 import {
   AlertCircleIcon,
@@ -132,7 +133,12 @@ export default function OrganizationSearchPage() {
                 Request sent. The patient will be notified.
               </p>
             ) : (
-              <Button onClick={() => setFormOpen(true)}>Send Record Request</Button>
+              <div className="flex flex-wrap gap-3">
+                <Button onClick={() => setFormOpen(true)}>Send Record Request</Button>
+                <Link href={`/dashboards/organization/patients/${result.kidNumber}`}>
+                  <Button variant="outline">View Profile</Button>
+                </Link>
+              </div>
             )}
           </CardContent>
         </Card>

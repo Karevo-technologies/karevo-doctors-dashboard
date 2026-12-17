@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
+import Link from "next/link";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { CheckmarkCircle01Icon } from "@hugeicons/core-free-icons";
 import { Modal } from "@/components/common/Modal";
@@ -70,9 +71,16 @@ export function AddPatientModal({ open, onClose, onCreated }: AddPatientModalPro
               <span className="font-medium text-foreground">{created.kidNumber}</span>.
             </p>
           </div>
-          <Button className="mt-2 h-auto rounded-full px-5 py-2.5" onClick={handleClose}>
-            Done
-          </Button>
+          <div className="mt-2 flex gap-3">
+            <Button variant="ghost" className="h-auto rounded-full px-5 py-2.5" onClick={handleClose}>
+              Done
+            </Button>
+            <Link href={`/dashboards/organization/patients/${created.kidNumber}`} onClick={handleClose}>
+              <Button variant="outline" className="h-auto rounded-full px-5 py-2.5">
+                View Profile
+              </Button>
+            </Link>
+          </div>
         </div>
       ) : (
         <form onSubmit={handleSubmit} className="space-y-4">

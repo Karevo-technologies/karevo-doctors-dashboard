@@ -7,6 +7,7 @@ import {
   Task01Icon,
   Clock01Icon,
   UserGroupIcon,
+  Upload01Icon,
 } from "@hugeicons/core-free-icons";
 import { ProtectedRoute } from "@/components/dashboards/shared/ProtectedRoute";
 import { Navbar } from "@/components/dashboards/shared/Navbar";
@@ -15,6 +16,7 @@ import { Sidebar, type SidebarItem } from "@/components/dashboards/shared/Sideba
 const NAV_ITEMS: SidebarItem[] = [
   { href: "/dashboards/organization", label: "Dashboard", icon: Home01Icon, exact: true },
   { href: "/dashboards/organization/search", label: "Find a Patient", icon: Search01Icon },
+  { href: "/dashboards/organization/records", label: "Upload Records", icon: Upload01Icon },
   { href: "/dashboards/organization/requests", label: "Requests", icon: Task01Icon },
   { href: "/dashboards/organization/activity", label: "Activity Log", icon: Clock01Icon },
   { href: "/dashboards/organization/users", label: "Users", icon: UserGroupIcon },
