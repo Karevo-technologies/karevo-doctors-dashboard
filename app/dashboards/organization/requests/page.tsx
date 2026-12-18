@@ -1,16 +1,18 @@
 "use client";
 
-import { useState } from "react";
+import { useCallback, useState } from "react";
 import Link from "next/link";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { File01Icon, InboxIcon } from "@hugeicons/core-free-icons";
-import { useOrgData } from "@/context/OrgDataContext";
-import { filterRequests, getRequestCounts } from "@/utils/statusHelpers";
 import { RequestCard } from "@/components/dashboards/organization/RequestCard";
 import { EmptyState } from "@/components/common/EmptyState";
 import { Button } from "@/components/common/Button";
+import { LoadingSpinner } from "@/components/common/LoadingSpinner";
 import { Card, CardContent } from "@/components/ui/card";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { api, type OrgConsentView, type Page } from "@/lib/api";
+import { toRecordRequest } from "@/lib/consents";
+import { useApi } from "@/lib/useApi";
 
 const TABS = [
   { key: "all", label: "All" },
@@ -18,18 +20,36 @@ const TABS = [
   { key: "approved", label: "Approved" },
   { key: "declined", label: "Declined" },
 ] as const;
+type TabKey = (typeof TABS)[number]["key"];
+
+const fetchTab = (status: "pending" | "active" | "history") =>
+  api<Page<OrgConsentView>>("/org/consent-requests", { query: { status, limit: 100 } }).then((p) =>
+    p.data.map(toRecordRequest),
+  );
 
 export default function OrganizationRequestsPage() {
-  const { requests } = useOrgData();
-  const [tab, setTab] = useState<(typeof TABS)[number]["key"]>("all");
+  const [tab, setTab] = useState<TabKey>("all");
 
-  const filtered = filterRequests(requests, tab);
-  const counts = getRequestCounts(requests);
-  const tabCount: Record<(typeof TABS)[number]["key"], number> = {
-    all: counts.total,
-    pending: counts.pending,
-    approved: counts.approved,
-    declined: counts.declined,
+  const fetcher = useCallback(async () => {
+    const [pending, approved, declined] = await Promise.all([
+      fetchTab("pending"),
+      fetchTab("active"),
+      fetchTab("history"),
+    ]);
+    return { pending, approved, declined };
+  }, []);
+  const { data, error, loading } = useApi(fetcher);
+
+  const groups = data ?? { pending: [], approved: [], declined: [] };
+  const all = [...groups.pending, ...groups.approved, ...groups.declined].sort((a, b) =>
+    b.sentAt.localeCompare(a.sentAt),
+  );
+  const filtered = tab === "all" ? all : groups[tab];
+  const tabCount: Record<TabKey, number> = {
+    all: all.length,
+    pending: groups.pending.length,
+    approved: groups.approved.length,
+    declined: groups.declined.length,
   };
 
   return (
@@ -41,7 +61,7 @@ export default function OrganizationRequestsPage() {
         </p>
       </div>
 
-      <Tabs value={tab} onValueChange={(v) => setTab(v as (typeof TABS)[number]["key"])}>
+      <Tabs value={tab} onValueChange={(v) => setTab(v as TabKey)}>
         <TabsList className="h-auto rounded-full bg-muted p-1">
           {TABS.map((t) => (
             <TabsTrigger key={t.key} value={t.key} className="rounded-full px-4 py-1.5">
@@ -52,7 +72,15 @@ export default function OrganizationRequestsPage() {
         </TabsList>
       </Tabs>
 
-      {requests.length === 0 ? (
+      {loading && !data ? (
+        <LoadingSpinner />
+      ) : error ? (
+        <Card className="rounded-2xl">
+          <CardContent>
+            <p className="text-sm text-destructive">{error.display}</p>
+          </CardContent>
+        </Card>
+      ) : all.length === 0 ? (
         <Card className="rounded-2xl">
           <CardContent>
             <EmptyState

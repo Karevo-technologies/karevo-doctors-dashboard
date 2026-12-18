@@ -1,72 +1,92 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
-import { RECORD_TYPES } from "@/mock/requestData";
 import { Button } from "@/components/common/Button";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
+import { CATEGORY_LABEL, CONSENT_DAYS, REQUESTABLE_CATEGORIES, type ShareCategory } from "@/lib/api";
+import { cn } from "@/lib/utils";
 
 interface RequestFormProps {
-  onSubmit: (recordType: string, reason: string) => void;
+  onSubmit: (scope: ShareCategory[], days: number, purpose: string) => void;
   onCancel: () => void;
   submitting: boolean;
+  error?: string;
 }
 
-// Captures the record type and reason for a record access request
-export function RequestForm({ onSubmit, onCancel, submitting }: RequestFormProps) {
-  const [recordType, setRecordType] = useState("");
-  const [reason, setReason] = useState("");
+// Captures what to request, for how long, and why. The patient approves or
+// declines it in their Karevo app (and may approve for fewer days).
+export function RequestForm({ onSubmit, onCancel, submitting, error }: RequestFormProps) {
+  const [scope, setScope] = useState<ShareCategory[]>([]);
+  const [days, setDays] = useState<number>(30);
+  const [purpose, setPurpose] = useState("");
   const [touched, setTouched] = useState(false);
 
-  const isValid = recordType !== "" && reason.trim() !== "";
+  const isValid = scope.length > 0 && purpose.trim().length >= 5;
+
+  const toggle = (c: ShareCategory) =>
+    setScope((prev) => (prev.includes(c) ? prev.filter((x) => x !== c) : [...prev, c]));
 
   const handleSubmit = (e: FormEvent) => {
     e.preventDefault();
     setTouched(true);
     if (!isValid) return;
-    onSubmit(recordType, reason.trim());
+    onSubmit(scope, days, purpose.trim());
   };
+
+  const chip = (active: boolean) =>
+    cn(
+      "rounded-full border px-3 py-1.5 text-xs font-medium transition-colors",
+      active
+        ? "border-primary bg-primary text-primary-foreground"
+        : "border-border bg-card text-muted-foreground hover:bg-muted",
+    );
 
   return (
     <form onSubmit={handleSubmit} className="space-y-4">
       <div className="space-y-1.5">
-        <Label>Record Type</Label>
-        <Select value={recordType} onValueChange={(v) => setRecordType(v ?? "")}>
-          <SelectTrigger className="w-full">
-            <SelectValue placeholder="Select record type" />
-          </SelectTrigger>
-          <SelectContent>
-            {RECORD_TYPES.map((type) => (
-              <SelectItem key={type} value={type}>
-                {type}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-        {touched && !recordType && (
-          <p className="text-xs text-destructive">Record type is required</p>
+        <Label>Records to request</Label>
+        <div className="flex flex-wrap gap-2">
+          {REQUESTABLE_CATEGORIES.map((c) => (
+            <button key={c} type="button" className={chip(scope.includes(c))} onClick={() => toggle(c)}>
+              {CATEGORY_LABEL[c]}
+            </button>
+          ))}
+        </div>
+        {touched && scope.length === 0 && (
+          <p className="text-xs text-destructive">Choose at least one category</p>
         )}
       </div>
       <div className="space-y-1.5">
+        <Label>Access for</Label>
+        <div className="flex gap-2">
+          {CONSENT_DAYS.map((d) => (
+            <button key={d} type="button" className={chip(days === d)} onClick={() => setDays(d)}>
+              {d} days
+            </button>
+          ))}
+        </div>
+      </div>
+      <div className="space-y-1.5">
         <Label>Reason for Request</Label>
-        <Textarea value={reason} onChange={(e) => setReason(e.target.value)} rows={3} />
-        {touched && !reason.trim() && (
-          <p className="text-xs text-destructive">Reason for request is required</p>
+        <Textarea
+          value={purpose}
+          onChange={(e) => setPurpose(e.target.value)}
+          rows={3}
+          maxLength={500}
+          placeholder="e.g. To review lab results ahead of your consultation"
+        />
+        {touched && purpose.trim().length < 5 && (
+          <p className="text-xs text-destructive">Give a reason of at least 5 characters</p>
         )}
       </div>
+      {error && <p className="text-xs text-destructive">{error}</p>}
       <div className="flex justify-end gap-3 pt-2">
         <Button type="button" variant="ghost" onClick={onCancel}>
           Cancel
         </Button>
         <Button type="submit" loading={submitting}>
-          Submit Request
+          Send Request
         </Button>
       </div>
     </form>

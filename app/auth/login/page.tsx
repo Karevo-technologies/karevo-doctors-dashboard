@@ -5,6 +5,7 @@ import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { Mail, Lock, Eye, EyeOff, ArrowRight, Check, ShieldCheck } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
+import { ApiError } from "@/lib/api";
 
 const CHECKLIST = [
   "Verify patient identity in seconds",
@@ -21,7 +22,7 @@ export default function LoginPage() {
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
 
-  const handleSubmit = (e: FormEvent) => {
+  const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
 
     if (!email.trim() || !password) {
@@ -31,16 +32,18 @@ export default function LoginPage() {
 
     setError("");
     setLoading(true);
-    // Simulated network delay for the mock login call
-    setTimeout(() => {
-      const success = login(email.trim(), password);
+    try {
+      await login(email.trim(), password);
+      router.replace("/dashboards/organization");
+    } catch (err) {
+      setError(
+        err instanceof ApiError && err.status !== 401
+          ? err.display
+          : "We couldn't sign you in with that email and password.",
+      );
+    } finally {
       setLoading(false);
-      if (success) {
-        router.replace("/dashboards/organization");
-      } else {
-        setError("Email and password are both required.");
-      }
-    }, 500);
+    }
   };
 
   return (

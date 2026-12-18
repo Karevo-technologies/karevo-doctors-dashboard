@@ -5,6 +5,7 @@ import { mockRequests, type RecordRequest } from "@/mock/requestData";
 import { mockActivityLog, type ActivityItem } from "@/mock/activityData";
 import { mockOrgUsers, type OrgUser } from "@/mock/orgUserData";
 import { mockPatients, type PatientSearchResult } from "@/mock/patientData";
+import { mockPatientRecords, type PatientRecord } from "@/mock/patientRecordsData";
 
 interface SubmitRequestInput {
   kidNumber: string;
@@ -18,6 +19,14 @@ interface AddPatientInput {
   lastName: string;
 }
 
+interface UploadRecordInput {
+  kidNumber: string;
+  title: string;
+  recordType: string;
+  fileName: string;
+  notes: string;
+}
+
 interface OrgDataContextValue {
   requests: RecordRequest[];
   activityLog: ActivityItem[];
@@ -29,6 +38,10 @@ interface OrgDataContextValue {
   patients: PatientSearchResult[];
   findPatient: (kidNumber: string) => PatientSearchResult | null;
   addPatient: (input: AddPatientInput) => PatientSearchResult;
+  patientRecords: PatientRecord[];
+  getPatientRecords: (kidNumber: string) => PatientRecord[];
+  uploadRecord: (input: UploadRecordInput) => PatientRecord;
+  grantRecordAccess: (kidNumber: string, patientName: string) => void;
 }
 
 const OrgDataContext = createContext<OrgDataContextValue | null>(null);
@@ -47,12 +60,14 @@ export function OrgDataProvider({ children }: { children: ReactNode }) {
   );
   const [orgUsers, setOrgUsers] = useState<OrgUser[]>(mockOrgUsers);
   const [patients, setPatients] = useState<PatientSearchResult[]>(mockPatients);
+  const [patientRecords, setPatientRecords] = useState<PatientRecord[]>(mockPatientRecords);
   const viewedRequestIds = useRef(new Set<string>());
   const idCounter = useRef({
     req: mockRequests.length,
     act: mockActivityLog.length,
     usr: mockOrgUsers.length,
     pat: mockPatients.length,
+    rec: mockPatientRecords.length,
   });
 
   const submitRequest = ({ kidNumber, patientName, recordType, reason }: SubmitRequestInput) => {
@@ -141,6 +156,51 @@ export function OrgDataProvider({ children }: { children: ReactNode }) {
     return newPatient;
   };
 
+  const getPatientRecords = (kidNumber: string) => {
+    return patientRecords.filter((r) => r.kidNumber === kidNumber);
+  };
+
+  const uploadRecord = ({ kidNumber, title, recordType, fileName, notes }: UploadRecordInput) => {
+    idCounter.current.rec += 1;
+    const uploadedAt = new Date().toISOString();
+    const newRecord: PatientRecord = {
+      id: `REC-${String(idCounter.current.rec).padStart(3, "0")}`,
+      kidNumber,
+      title,
+      recordType,
+      fileName,
+      notes,
+      uploadedAt,
+    };
+    setPatientRecords((prev) => [newRecord, ...prev]);
+
+    idCounter.current.act += 1;
+    const activityItem: ActivityItem = {
+      id: `ACT-${String(idCounter.current.act).padStart(3, "0")}`,
+      action: "Record Uploaded",
+      description: `${title} (${recordType}) was uploaded for ${kidNumber}`,
+      timestamp: uploadedAt,
+      status: "viewed",
+    };
+    setActivityLog((prev) => [activityItem, ...prev]);
+
+    return newRecord;
+  };
+
+  // Called once the org has scanned/verified the QR code the patient shows in person —
+  // this is the patient's real-time consent to view their uploaded records this visit.
+  const grantRecordAccess = (kidNumber: string, patientName: string) => {
+    idCounter.current.act += 1;
+    const activityItem: ActivityItem = {
+      id: `ACT-${String(idCounter.current.act).padStart(3, "0")}`,
+      action: "Record Access Granted",
+      description: `${patientName} shared their QR code to unlock records (${kidNumber})`,
+      timestamp: new Date().toISOString(),
+      status: "approved",
+    };
+    setActivityLog((prev) => [activityItem, ...prev]);
+  };
+
   return (
     <OrgDataContext.Provider
       value={{
@@ -154,6 +214,10 @@ export function OrgDataProvider({ children }: { children: ReactNode }) {
         patients,
         findPatient,
         addPatient,
+        patientRecords,
+        getPatientRecords,
+        uploadRecord,
+        grantRecordAccess,
       }}
     >
       {children}

@@ -3,7 +3,7 @@ import { CheckmarkCircle01Icon } from "@hugeicons/core-free-icons";
 import type { OrgAccount } from "@/mock/orgData";
 
 function firstName(authorisedPerson: string) {
-  return authorisedPerson.replace(/^Dr\.?\s+/i, "").split(" ")[0] ?? authorisedPerson;
+  return authorisedPerson.replace(/^(Dr|Mrs|Mr|Ms|Miss|Prof|Nurse)\.?\s+/i, "").split(" ")[0] ?? authorisedPerson;
 }
 
 export function OrgProfileCard({ org }: { org: OrgAccount }) {
@@ -20,7 +20,7 @@ export function OrgProfileCard({ org }: { org: OrgAccount }) {
       <div className="relative flex items-center justify-between gap-4">
         <div>
           <h1 className="text-xl font-semibold tracking-tight">
-            Welcome back, Dr. {firstName(org.authorisedPerson)}
+            Welcome back, {firstName(org.authorisedPerson)}
           </h1>
           <p className="mt-1 text-sm text-primary-foreground/80">
             Here&apos;s what&apos;s happening with {org.name} today.

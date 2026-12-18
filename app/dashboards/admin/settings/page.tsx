@@ -4,12 +4,14 @@ import { useState, type FormEvent, type ReactNode } from "react";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { CheckmarkCircle01Icon, Building01Icon, Mail01Icon } from "@hugeicons/core-free-icons";
 import type { IconSvgElement } from "@hugeicons/react";
-import { useAdminData, type OrgProfileUpdate } from "@/context/AdminDataContext";
+import { useAuth } from "@/context/AuthContext";
 import { Badge, BADGE_VARIANT_CLASSES } from "@/components/common/Badge";
 import { Button } from "@/components/common/Button";
+import { LoadingSpinner } from "@/components/common/LoadingSpinner";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { api, ApiError, ORG_KIND_LABEL, type OrgKind, type OrgProfileView } from "@/lib/api";
 import { formatDateOnly } from "@/utils/formatDate";
 import { cn } from "@/lib/utils";
 
@@ -18,27 +20,67 @@ function initials(name: string) {
   return ((words[0]?.[0] ?? "") + (words[1]?.[0] ?? "")).toUpperCase();
 }
 
-export default function AdminSettingsPage() {
-  const { orgProfile, updateOrgProfile } = useAdminData();
-  const [form, setForm] = useState<OrgProfileUpdate>({
-    name: orgProfile.name,
-    type: orgProfile.type,
-    cacNumber: orgProfile.cacNumber,
-    email: orgProfile.email,
-    phone: orgProfile.phone,
-    authorisedPerson: orgProfile.authorisedPerson,
-  });
-  const [saved, setSaved] = useState(false);
+type ProfileForm = {
+  name: string;
+  kind: OrgKind;
+  cacNumber: string;
+  email: string;
+  phone: string;
+  authorisedPerson: string;
+};
 
-  const setField = (field: keyof OrgProfileUpdate) => (value: string) => {
+function toForm(p: OrgProfileView): ProfileForm {
+  return {
+    name: p.name,
+    kind: p.kind,
+    cacNumber: p.cacNumber ?? "",
+    email: p.email ?? "",
+    phone: p.phone ?? "",
+    authorisedPerson: p.authorisedPerson ?? "",
+  };
+}
+
+export default function AdminSettingsPage() {
+  const { profile } = useAuth();
+  if (!profile) return <LoadingSpinner />;
+  return <SettingsForm profile={profile} />;
+}
+
+function SettingsForm({ profile }: { profile: OrgProfileView }) {
+  const { setProfile } = useAuth();
+  const [form, setForm] = useState<ProfileForm>(() => toForm(profile));
+  const [saved, setSaved] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState("");
+
+  const setField = (field: keyof ProfileForm) => (value: string) => {
     setForm((prev) => ({ ...prev, [field]: value }));
     setSaved(false);
   };
 
-  const handleSubmit = (e: FormEvent) => {
+  const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
-    updateOrgProfile(form);
-    setSaved(true);
+    setError("");
+    setSaving(true);
+    // Only send what changed; blank optional fields are left as they were.
+    const before = toForm(profile);
+    const body: Record<string, string> = {};
+    (Object.keys(form) as (keyof ProfileForm)[]).forEach((k) => {
+      const v = form[k].trim();
+      if (v && v !== before[k]) body[k] = v;
+    });
+    try {
+      const updated = Object.keys(body).length
+        ? await api<OrgProfileView>("/org/profile", { method: "PATCH", body })
+        : profile;
+      setProfile(updated);
+      setForm(toForm(updated));
+      setSaved(true);
+    } catch (err) {
+      setError(err instanceof ApiError ? err.display : "Couldn't save. Please try again.");
+    } finally {
+      setSaving(false);
+    }
   };
 
   return (
@@ -46,7 +88,8 @@ export default function AdminSettingsPage() {
       <div>
         <h1 className="text-xl font-semibold text-foreground">Organisation Settings</h1>
         <p className="mt-1 text-sm text-muted-foreground">
-          Update your organisation&apos;s registered details.
+          Update your organisation&apos;s registered details. Patients see your organisation&apos;s name on records and
+          requests.
         </p>
       </div>
 
@@ -58,15 +101,17 @@ export default function AdminSettingsPage() {
           <div className="min-w-0 flex-1">
             <p className="truncate font-semibold text-foreground">{form.name}</p>
             <p className="text-sm text-muted-foreground">
-              {form.type} · Joined {formatDateOnly(orgProfile.joinedDate)}
+              {ORG_KIND_LABEL[form.kind]} · Joined {formatDateOnly(profile.createdAt)}
             </p>
           </div>
-          {orgProfile.verificationStatus === "verified" && (
+          {profile.status === "verified" ? (
             <Badge
               label="Verified"
               variant="approved"
               icon={<HugeiconsIcon icon={CheckmarkCircle01Icon} size={12} />}
             />
+          ) : (
+            <Badge label={profile.status === "pending" ? "Awaiting Karevo review" : profile.status} variant="pending" />
           )}
         </CardContent>
       </Card>
@@ -82,7 +127,21 @@ export default function AdminSettingsPage() {
                 onChange={setField("name")}
                 className="sm:col-span-2"
               />
-              <Field label="Type" value={form.type} onChange={setField("type")} />
+              <div className="space-y-1.5">
+                <Label htmlFor="org-kind">Type</Label>
+                <select
+                  id="org-kind"
+                  value={form.kind}
+                  onChange={(e) => setField("kind")(e.target.value)}
+                  className="h-10 w-full rounded-lg border border-input bg-background px-2.5 text-sm text-foreground"
+                >
+                  {(Object.keys(ORG_KIND_LABEL) as OrgKind[]).map((k) => (
+                    <option key={k} value={k}>
+                      {ORG_KIND_LABEL[k]}
+                    </option>
+                  ))}
+                </select>
+              </div>
               <Field label="CAC Number" value={form.cacNumber} onChange={setField("cacNumber")} />
             </div>
           </CardContent>
@@ -104,8 +163,10 @@ export default function AdminSettingsPage() {
           </CardContent>
         </Card>
 
+        {error && <p className="text-sm text-destructive">{error}</p>}
+
         <div className="flex items-center gap-3">
-          <Button type="submit" className="h-auto rounded-full px-4 py-2.5">
+          <Button type="submit" loading={saving} className="h-auto rounded-full px-4 py-2.5">
             Save Changes
           </Button>
           {saved && (

@@ -9,7 +9,10 @@ import {
   ChevronRightIcon,
 } from "@hugeicons/core-free-icons";
 import type { IconSvgElement } from "@hugeicons/react";
-import { useAdminData } from "@/context/AdminDataContext";
+import { useCallback } from "react";
+import { useAuth } from "@/context/AuthContext";
+import { api, type MemberView } from "@/lib/api";
+import { useApi } from "@/lib/useApi";
 import { OrgProfileCard } from "@/components/dashboards/organization/OrgProfileCard";
 import { Card, CardContent } from "@/components/ui/card";
 import { StatCard } from "@/components/dashboards/shared/StatCard";
@@ -31,22 +34,26 @@ const QUICK_ACTIONS: { label: string; description: string; href: string; icon: I
 ];
 
 export default function AdminDashboardPage() {
-  const { orgProfile, teamMembers } = useAdminData();
+  const { org } = useAuth();
+  const members = useApi(useCallback(() => api<MemberView[]>("/org/members"), []));
+  const activeCount = members.data?.filter((m) => m.status === "active").length;
+
+  if (!org) return null;
 
   return (
     <div className="mx-auto max-w-3xl space-y-6">
-      <OrgProfileCard org={orgProfile} />
+      <OrgProfileCard org={org} />
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <StatCard
           label="Team Members"
-          value={teamMembers.length}
+          value={activeCount ?? "–"}
           tone="neutral"
           icon={<HugeiconsIcon icon={UserGroupIcon} size={18} />}
         />
         <StatCard
           label="Member Since"
-          value={formatDateOnly(orgProfile.joinedDate)}
+          value={formatDateOnly(org.joinedDate)}
           tone="approved"
           icon={<HugeiconsIcon icon={Clock01Icon} size={18} />}
         />

@@ -1,70 +1,68 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import { HugeiconsIcon } from "@hugeicons/react";
 import {
   AlertCircleIcon,
   CheckmarkCircle01Icon,
   Search01Icon,
-  UserAdd01Icon,
 } from "@hugeicons/core-free-icons";
 import type { PatientSearchResult } from "@/mock/patientData";
-import { useOrgData } from "@/context/OrgDataContext";
 import { PatientSearchBar } from "@/components/dashboards/organization/PatientSearchBar";
 import { RequestForm } from "@/components/dashboards/organization/RequestForm";
-import { AddPatientModal } from "@/components/dashboards/organization/AddPatientModal";
 import { Modal } from "@/components/common/Modal";
 import { Badge, BADGE_VARIANT_CLASSES } from "@/components/common/Badge";
 import { Button } from "@/components/common/Button";
 import { EmptyState } from "@/components/common/EmptyState";
 import { Card, CardContent } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
+import { api, ApiError, type OrgConsentView, type PatientLookupView, type ShareCategory } from "@/lib/api";
 
 type SearchState = "idle" | "searching" | "found" | "not-found";
 
 export default function OrganizationSearchPage() {
-  const { submitRequest, findPatient } = useOrgData();
+  const [requestError, setRequestError] = useState("");
   const [state, setState] = useState<SearchState>("idle");
   const [result, setResult] = useState<PatientSearchResult | null>(null);
   const [lastQuery, setLastQuery] = useState("");
   const [formOpen, setFormOpen] = useState(false);
-  const [addPatientOpen, setAddPatientOpen] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [submitted, setSubmitted] = useState(false);
 
-  const handleSearch = (kidNumber: string) => {
+  const handleSearch = async (raw: string) => {
+    const kidNumber = raw.trim().toUpperCase();
     setState("searching");
     setSubmitted(false);
     setLastQuery(kidNumber);
-    // Simulated network delay for the mock search call
-    setTimeout(() => {
-      const patient = findPatient(kidNumber);
-      setResult(patient);
-      setState(patient ? "found" : "not-found");
-    }, 500);
+    try {
+      const p = await api<PatientLookupView>(`/org/patients/${encodeURIComponent(kidNumber)}`);
+      const [firstName, ...rest] = p.name.split(/\s+/);
+      setResult({ kidNumber: p.karevoId, firstName, lastName: rest.join(" "), profileExists: true });
+      setState("found");
+    } catch (err) {
+      setResult(null);
+      setState("not-found");
+      if (!(err instanceof ApiError) || err.status !== 404) console.warn(err);
+    }
   };
 
-  const handlePatientCreated = (patient: PatientSearchResult) => {
-    setResult(patient);
-    setLastQuery(patient.kidNumber);
-    setSubmitted(false);
-    setState("found");
-  };
-
-  const handleSubmitRequest = (recordType: string, reason: string) => {
+  const handleSubmitRequest = async (scope: ShareCategory[], requestedDays: number, purpose: string) => {
     if (!result) return;
     setSubmitting(true);
-    setTimeout(() => {
-      submitRequest({
-        kidNumber: result.kidNumber,
-        patientName: `${result.firstName} ${result.lastName}`,
-        recordType,
-        reason,
+    setRequestError("");
+    try {
+      await api<OrgConsentView>("/org/consent-requests", {
+        method: "POST",
+        body: { karevoId: result.kidNumber, scope, purpose, requestedDays },
       });
-      setSubmitting(false);
       setFormOpen(false);
       setSubmitted(true);
-    }, 600);
+    } catch (err) {
+      setRequestError(err instanceof ApiError ? err.display : "Couldn't send the request. Please try again.");
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   return (
@@ -73,17 +71,9 @@ export default function OrganizationSearchPage() {
         <div>
           <h1 className="text-xl font-semibold text-foreground">Find a Patient</h1>
           <p className="mt-1 text-sm text-muted-foreground">
-            Search by K-ID number to request access to their records.
+            Search by Karevo ID to see a patient or request access to their records.
           </p>
         </div>
-        <Button
-          variant="outline"
-          className="h-auto shrink-0 rounded-full px-4 py-2.5"
-          onClick={() => setAddPatientOpen(true)}
-        >
-          <HugeiconsIcon icon={UserAdd01Icon} size={16} />
-          Add Patient
-        </Button>
       </div>
 
       <PatientSearchBar onSearch={handleSearch} loading={state === "searching"} />
@@ -132,7 +122,12 @@ export default function OrganizationSearchPage() {
                 Request sent. The patient will be notified.
               </p>
             ) : (
-              <Button onClick={() => setFormOpen(true)}>Send Record Request</Button>
+              <div className="flex flex-wrap gap-3">
+                <Button onClick={() => setFormOpen(true)}>Send Record Request</Button>
+                <Link href={`/dashboards/organization/patients/${result.kidNumber}`}>
+                  <Button variant="outline">View Profile</Button>
+                </Link>
+              </div>
             )}
           </CardContent>
         </Card>
@@ -155,17 +150,10 @@ export default function OrganizationSearchPage() {
                   No patient found with this K-ID number
                 </p>
                 <p className="mt-0.5 text-sm text-muted-foreground">
-                  Check the number ({lastQuery}) and try again, or add them as a new patient.
+                  Check the ID ({lastQuery}) and try again. If they&apos;re new to Karevo, ask them to sign up in the Karevo app. Their ID appears on their ID card.
                 </p>
               </div>
             </div>
-            <Button
-              variant="outline"
-              className="h-auto shrink-0 rounded-full px-4 py-2.5"
-              onClick={() => setAddPatientOpen(true)}
-            >
-              Add Patient
-            </Button>
           </CardContent>
         </Card>
       )}
@@ -173,16 +161,12 @@ export default function OrganizationSearchPage() {
       <Modal open={formOpen} onClose={() => setFormOpen(false)} title="Send Record Request">
         <RequestForm
           submitting={submitting}
+          error={requestError}
           onCancel={() => setFormOpen(false)}
           onSubmit={handleSubmitRequest}
         />
       </Modal>
 
-      <AddPatientModal
-        open={addPatientOpen}
-        onClose={() => setAddPatientOpen(false)}
-        onCreated={handlePatientCreated}
-      />
     </div>
   );
 }
