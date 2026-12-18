@@ -266,3 +266,53 @@ export const REQUESTABLE_CATEGORIES: ShareCategory[] = [
 ];
 
 export const CONSENT_DAYS = [7, 30, 90] as const;
+
+export interface OrgSummaryView {
+  pendingRequests: number;
+  activeConsents: number;
+  declinedRequests: number;
+  recordsUploaded: number;
+  activeVisits: number;
+}
+
+export interface OrgActivityView {
+  id: string;
+  action: string;
+  description: string;
+  status: "pending" | "approved" | "declined" | "viewed" | "info" | string;
+  member: { id: string; name: string } | null;
+  occurredAt: string;
+}
+
+/** Shape the shared ActivityLogItem expects. "info" rows render as "viewed". */
+export function toActivityItem(a: OrgActivityView) {
+  const status = (["pending", "approved", "declined", "viewed"].includes(a.status) ? a.status : "viewed") as
+    | "pending"
+    | "approved"
+    | "declined"
+    | "viewed";
+  return {
+    id: a.id,
+    action: a.action,
+    description: a.member ? `${a.description} · ${a.member.name}` : a.description,
+    timestamp: a.occurredAt,
+    status,
+  };
+}
+
+export interface InviteResult {
+  member: MemberView;
+  /** Link the invitee opens to set their password. Share it with them directly. */
+  inviteUrl: string;
+}
+
+export const ORG_KIND_LABEL: Record<OrgKind, string> = {
+  hospital: "Hospital",
+  clinic: "Clinic",
+  lab: "Laboratory",
+  pharmacy: "Pharmacy",
+  insurer: "Insurer",
+  school: "School",
+  employer: "Employer",
+  other: "Other",
+};

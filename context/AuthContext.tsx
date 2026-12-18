@@ -10,6 +10,7 @@ import {
   type MemberView,
   type OrgAuthResponse,
   type OrgMeView,
+  type OrgProfileView,
 } from "@/lib/api";
 
 export type UserRole = "organization" | "admin";
@@ -18,6 +19,10 @@ interface AuthContextValue {
   role: UserRole;
   org: OrgAccount | null;
   member: MemberView | null;
+  /** The organisation as the API returns it. */
+  profile: OrgProfileView | null;
+  /** Replace the organisation profile after an edit. */
+  setProfile: (profile: OrgProfileView) => void;
   /** True if the signed-in staff member is an organisation admin. */
   isOrgAdmin: boolean;
   isAuthenticated: boolean;
@@ -115,6 +120,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const isOrgAdmin = me?.member.role === "admin";
 
+  const setProfile = useCallback((profile: OrgProfileView) => {
+    setMe((cur) => (cur ? { ...cur, org: profile } : cur));
+  }, []);
+
   const switchRole = useCallback(
     (nextRole: UserRole) => {
       // Members can't open the admin view.
@@ -129,6 +138,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         role,
         org: me ? toOrgAccount(me) : null,
         member: me?.member ?? null,
+        profile: me?.org ?? null,
+        setProfile,
         isOrgAdmin,
         isAuthenticated: !!me,
         initializing,

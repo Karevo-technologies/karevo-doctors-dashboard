@@ -7,12 +7,10 @@ import {
   AlertCircleIcon,
   CheckmarkCircle01Icon,
   Search01Icon,
-  UserAdd01Icon,
 } from "@hugeicons/core-free-icons";
 import type { PatientSearchResult } from "@/mock/patientData";
 import { PatientSearchBar } from "@/components/dashboards/organization/PatientSearchBar";
 import { RequestForm } from "@/components/dashboards/organization/RequestForm";
-import { AddPatientModal } from "@/components/dashboards/organization/AddPatientModal";
 import { Modal } from "@/components/common/Modal";
 import { Badge, BADGE_VARIANT_CLASSES } from "@/components/common/Badge";
 import { Button } from "@/components/common/Button";
@@ -29,7 +27,6 @@ export default function OrganizationSearchPage() {
   const [result, setResult] = useState<PatientSearchResult | null>(null);
   const [lastQuery, setLastQuery] = useState("");
   const [formOpen, setFormOpen] = useState(false);
-  const [addPatientOpen, setAddPatientOpen] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [submitted, setSubmitted] = useState(false);
 
@@ -48,13 +45,6 @@ export default function OrganizationSearchPage() {
       setState("not-found");
       if (!(err instanceof ApiError) || err.status !== 404) console.warn(err);
     }
-  };
-
-  const handlePatientCreated = (patient: PatientSearchResult) => {
-    setResult(patient);
-    setLastQuery(patient.kidNumber);
-    setSubmitted(false);
-    setState("found");
   };
 
   const handleSubmitRequest = async (scope: ShareCategory[], requestedDays: number, purpose: string) => {
@@ -81,17 +71,9 @@ export default function OrganizationSearchPage() {
         <div>
           <h1 className="text-xl font-semibold text-foreground">Find a Patient</h1>
           <p className="mt-1 text-sm text-muted-foreground">
-            Search by K-ID number to request access to their records.
+            Search by Karevo ID to see a patient or request access to their records.
           </p>
         </div>
-        <Button
-          variant="outline"
-          className="h-auto shrink-0 rounded-full px-4 py-2.5"
-          onClick={() => setAddPatientOpen(true)}
-        >
-          <HugeiconsIcon icon={UserAdd01Icon} size={16} />
-          Add Patient
-        </Button>
       </div>
 
       <PatientSearchBar onSearch={handleSearch} loading={state === "searching"} />
@@ -168,17 +150,10 @@ export default function OrganizationSearchPage() {
                   No patient found with this K-ID number
                 </p>
                 <p className="mt-0.5 text-sm text-muted-foreground">
-                  Check the number ({lastQuery}) and try again, or add them as a new patient.
+                  Check the ID ({lastQuery}) and try again. If they&apos;re new to Karevo, ask them to sign up in the Karevo app. Their ID appears on their ID card.
                 </p>
               </div>
             </div>
-            <Button
-              variant="outline"
-              className="h-auto shrink-0 rounded-full px-4 py-2.5"
-              onClick={() => setAddPatientOpen(true)}
-            >
-              Add Patient
-            </Button>
           </CardContent>
         </Card>
       )}
@@ -192,11 +167,6 @@ export default function OrganizationSearchPage() {
         />
       </Modal>
 
-      <AddPatientModal
-        open={addPatientOpen}
-        onClose={() => setAddPatientOpen(false)}
-        onCreated={handlePatientCreated}
-      />
     </div>
   );
 }

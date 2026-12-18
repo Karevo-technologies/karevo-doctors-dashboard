@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useCallback, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ScanPatientQrModal } from "@/components/dashboards/organization/ScanPatientQrModal";
@@ -10,15 +10,17 @@ import {
   Search01Icon,
   Task01Icon,
   CheckmarkCircle01Icon,
-  AlertCircleIcon,
   ChevronRightIcon,
   InboxIcon,
   QrCodeScanIcon,
+  Upload01Icon,
 } from "@hugeicons/core-free-icons";
 import type { IconSvgElement } from "@hugeicons/react";
 import { useAuth } from "@/context/AuthContext";
-import { useOrgData } from "@/context/OrgDataContext";
-import { getRequestCounts, filterRequests } from "@/utils/statusHelpers";
+import { api, toActivityItem, type OrgActivityView, type OrgConsentView, type OrgSummaryView, type Page } from "@/lib/api";
+import { useApi } from "@/lib/useApi";
+import { toRecordRequest } from "@/lib/consents";
+import { LoadingSpinner } from "@/components/common/LoadingSpinner";
 import { OrgProfileCard } from "@/components/dashboards/organization/OrgProfileCard";
 import { RequestCard } from "@/components/dashboards/organization/RequestCard";
 import { ActivityLogItem } from "@/components/dashboards/shared/ActivityLogItem";
@@ -49,36 +51,25 @@ const QUICK_ACTIONS: { label: string; description: string; href: string; icon: I
 
 export default function OrganizationDashboardPage() {
   const { org } = useAuth();
-  const { requests, activityLog } = useOrgData();
+  const summary = useApi(useCallback(() => api<OrgSummaryView>("/org/summary"), []));
+  const pending = useApi(
+    useCallback(() => api<Page<OrgConsentView>>("/org/consent-requests", { query: { status: "pending", limit: 3 } }), []),
+  );
+  const activity = useApi(useCallback(() => api<Page<OrgActivityView>>("/org/activity", { query: { limit: 4 } }), []));
   const router = useRouter();
   const [scanOpen, setScanOpen] = useState(false);
 
   if (!org) return null;
 
-  const counts = getRequestCounts(requests);
-  const recentActivity = activityLog.slice(0, 3);
-  const pendingRequests = filterRequests(requests, "pending").slice(0, 3);
+  const s = summary.data;
+  const recentActivity = (activity.data?.data ?? []).map(toActivityItem);
+  const pendingRequests = (pending.data?.data ?? []).map(toRecordRequest);
 
   const cards = [
-    {
-      label: "Total Requests Sent",
-      value: counts.total,
-      tone: "neutral" as const,
-      icon: Task01Icon,
-    },
-    { label: "Pending", value: counts.pending, tone: "pending" as const, icon: Clock01Icon },
-    {
-      label: "Approved",
-      value: counts.approved,
-      tone: "approved" as const,
-      icon: CheckmarkCircle01Icon,
-    },
-    {
-      label: "Declined",
-      value: counts.declined,
-      tone: "declined" as const,
-      icon: AlertCircleIcon,
-    },
+    { label: "Patients checked in now", value: s?.activeVisits ?? "–", tone: "neutral" as const, icon: QrCodeScanIcon },
+    { label: "Pending requests", value: s?.pendingRequests ?? "–", tone: "pending" as const, icon: Clock01Icon },
+    { label: "Active consents", value: s?.activeConsents ?? "–", tone: "approved" as const, icon: CheckmarkCircle01Icon },
+    { label: "Records uploaded", value: s?.recordsUploaded ?? "–", tone: "neutral" as const, icon: Upload01Icon },
   ];
 
   return (
@@ -156,7 +147,9 @@ export default function OrganizationDashboardPage() {
                 View all
               </Link>
             </div>
-            {pendingRequests.length === 0 ? (
+            {pending.loading && !pending.data ? (
+              <LoadingSpinner />
+            ) : pendingRequests.length === 0 ? (
               <EmptyState
                 icon={<HugeiconsIcon icon={InboxIcon} size={22} />}
                 title="No pending requests"
@@ -181,7 +174,9 @@ export default function OrganizationDashboardPage() {
                 View all
               </Link>
             </div>
-            {recentActivity.length === 0 ? (
+            {activity.loading && !activity.data ? (
+              <LoadingSpinner />
+            ) : recentActivity.length === 0 ? (
               <EmptyState
                 icon={<HugeiconsIcon icon={Clock01Icon} size={22} />}
                 title="No activity yet"
