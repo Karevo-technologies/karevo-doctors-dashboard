@@ -71,7 +71,7 @@ export default function PatientProfilePage() {
           message={
             lookupError && lookupError.status !== 404
               ? lookupError.display
-              : "This Karevo ID doesn't match any patient. Check it reads like KV-1234-5678."
+              : "This Karevo ID doesn't match any patient. Check it reads like KV-1234-5678-9012."
           }
           action={
             <Link href="/dashboards/organization/search">
