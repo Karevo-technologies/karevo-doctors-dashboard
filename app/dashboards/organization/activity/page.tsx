@@ -7,7 +7,7 @@ import { ActivityLogItem } from "@/components/dashboards/shared/ActivityLogItem"
 import { EmptyState } from "@/components/common/EmptyState";
 import { LoadingSpinner } from "@/components/common/LoadingSpinner";
 import { Button } from "@/components/common/Button";
-import { Card, CardContent } from "@/components/ui/card";
+import { PageIntro, Panel } from "@/components/common/kit";
 import { api, toActivityItem, type OrgActivityView, type Page } from "@/lib/api";
 import { useApi } from "@/lib/useApi";
 
@@ -31,16 +31,10 @@ export default function OrganizationActivityLogPage() {
   };
 
   return (
-    <div className="mx-auto max-w-3xl space-y-6">
-      <div>
-        <h1 className="text-xl font-semibold text-foreground">Activity Log</h1>
-        <p className="mt-1 text-sm text-muted-foreground">
-          Everything your team has done on Karevo: check-ins, uploads, requests and record views.
-        </p>
-      </div>
+    <div className="max-w-3xl space-y-6">
+      <PageIntro title="Activity Log" description="Everything your team has done on Karevo: check-ins, uploads, requests and record views." />
 
-      <Card className="rounded-2xl">
-        <CardContent>
+      <Panel>
           {first.error ? (
             <p className="py-4 text-sm text-destructive">{first.error.display}</p>
           ) : first.loading && !first.data ? (
@@ -54,11 +48,10 @@ export default function OrganizationActivityLogPage() {
           ) : (
             rows.map((item) => <ActivityLogItem key={item.id} item={toActivityItem(item)} />)
           )}
-        </CardContent>
-      </Card>
+        </Panel>
 
       {nextCursor && (
-        <Button variant="outline" loading={loadingMore} onClick={loadMore} className="w-full">
+        <Button variant="secondary" loading={loadingMore} onClick={loadMore} className="w-full">
           Load more
         </Button>
       )}

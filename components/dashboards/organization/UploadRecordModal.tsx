@@ -117,7 +117,7 @@ export function UploadRecordModal({ open, onClose, kidNumber, onUploaded }: Uplo
               It&apos;s now in {uploaded.patient.name}&apos;s Karevo records.
             </p>
           </div>
-          <Button className="mt-2 h-auto rounded-full px-5 py-2.5" onClick={handleClose}>
+          <Button className="mt-2" onClick={handleClose}>
             Done
           </Button>
         </div>
@@ -198,12 +198,11 @@ export function UploadRecordModal({ open, onClose, kidNumber, onUploaded }: Uplo
             <Button
               type="button"
               variant="ghost"
-              className="h-auto rounded-full px-4 py-2.5"
               onClick={handleClose}
             >
               Cancel
             </Button>
-            <Button type="submit" loading={submitting} className="h-auto rounded-full px-4 py-2.5">
+            <Button type="submit" loading={submitting}>
               Upload Record
             </Button>
           </div>

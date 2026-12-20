@@ -63,7 +63,7 @@ export function InviteUserModal({ open, onClose }: InviteUserModalProps) {
               We sent an invite link to <span className="font-medium text-foreground">{sentTo}</span>.
             </p>
           </div>
-          <Button className="mt-2 h-auto rounded-full px-5 py-2.5" onClick={handleClose}>
+          <Button className="mt-2" onClick={handleClose}>
             Done
           </Button>
         </div>
@@ -88,12 +88,11 @@ export function InviteUserModal({ open, onClose }: InviteUserModalProps) {
             <Button
               type="button"
               variant="ghost"
-              className="h-auto rounded-full px-4 py-2.5"
               onClick={handleClose}
             >
               Cancel
             </Button>
-            <Button type="submit" className="h-auto rounded-full px-4 py-2.5">
+            <Button type="submit">
               Send Invite
             </Button>
           </div>

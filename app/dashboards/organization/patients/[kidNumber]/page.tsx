@@ -17,19 +17,11 @@ import { Badge } from "@/components/common/Badge";
 import { Button } from "@/components/common/Button";
 import { EmptyState } from "@/components/common/EmptyState";
 import { LoadingSpinner } from "@/components/common/LoadingSpinner";
+import { Alert, Avatar, BackButton } from "@/components/common/kit";
 import { Card, CardContent } from "@/components/ui/card";
 import { PatientRecordList } from "@/components/dashboards/organization/PatientRecordList";
 import { api, CATEGORY_LABEL, type PatientLookupView, type PatientRecordsView } from "@/lib/api";
 import { useApi } from "@/lib/useApi";
-
-function initials(name: string) {
-  return name
-    .split(/\s+/)
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((p) => p[0]?.toUpperCase())
-    .join("");
-}
 
 function timeOnly(iso: string) {
   return new Date(iso).toLocaleTimeString("en-NG", { hour: "numeric", minute: "2-digit", hour12: true });
@@ -64,7 +56,7 @@ export default function PatientProfilePage() {
 
   if (!patient) {
     return (
-      <div className="mx-auto max-w-2xl">
+      <div className="max-w-3xl">
         <EmptyState
           icon={<HugeiconsIcon icon={UserSearch01Icon} size={22} />}
           title="Patient not found"
@@ -92,15 +84,14 @@ export default function PatientProfilePage() {
   const records = recordsView?.records ?? [];
 
   return (
-    <div className="mx-auto max-w-2xl space-y-6">
-      <Card className="rounded-2xl">
-        <CardContent className="flex flex-wrap items-center gap-3">
-          <div className="flex size-11 shrink-0 items-center justify-center rounded-full bg-primary text-sm font-semibold text-primary-foreground">
-            {initials(patient.name)}
-          </div>
-          <div className="min-w-0 flex-1">
-            <p className="font-semibold text-foreground">{patient.name}</p>
-            <p className="font-mono text-sm text-muted-foreground">{patient.karevoId}</p>
+    <div className="max-w-3xl space-y-6">
+      <BackButton href="/dashboards/organization/search" label="Back to patient search" />
+      <Card>
+        <CardContent className="flex flex-wrap items-center gap-4">
+          <Avatar name={patient.name} tone="brand" className="size-14" />
+          <div className="min-w-0 flex-1 basis-44">
+            <h1 className="text-xl font-bold tracking-tight break-words text-ink">{patient.name}</h1>
+            <p className="text-14 text-ink-soft tabular-nums">{patient.karevoId}</p>
           </div>
           {patient.visitExpiresAt ? (
             <Badge label={`Visit access until ${timeOnly(patient.visitExpiresAt)}`} variant="approved" />
@@ -116,22 +107,22 @@ export default function PatientProfilePage() {
       </Card>
 
       <div className="flex items-center justify-between">
-        <h2 className="text-sm font-semibold text-foreground">Health Records</h2>
-        <Button className="h-auto rounded-full px-4 py-2.5" onClick={() => setUploadOpen(true)}>
+        <h2 className="text-18 font-bold tracking-tight text-ink">Health records</h2>
+        <Button onClick={() => setUploadOpen(true)}>
           <HugeiconsIcon icon={Upload01Icon} size={16} />
           Upload Record
         </Button>
       </div>
 
       {!hasAccess || recordsError?.status === 403 ? (
-        <Card className="rounded-2xl">
+        <Card>
           <CardContent>
             <EmptyState
               icon={<HugeiconsIcon icon={SquareLock02Icon} size={22} />}
               title="Records are locked"
               message="Scan the patient's visit QR for 2 hours of access, or send a consent request."
               action={
-                <Button className="h-auto rounded-full px-5 py-2.5" onClick={() => setScanOpen(true)}>
+                <Button onClick={() => setScanOpen(true)}>
                   <HugeiconsIcon icon={QrCodeScanIcon} size={16} />
                   Scan Patient QR
                 </Button>
@@ -142,13 +133,9 @@ export default function PatientProfilePage() {
       ) : recordsLoading && !recordsView ? (
         <LoadingSpinner />
       ) : recordsError ? (
-        <Card className="rounded-2xl">
-          <CardContent>
-            <p className="text-sm text-destructive">{recordsError.display}</p>
-          </CardContent>
-        </Card>
+        <Alert>{recordsError.display}</Alert>
       ) : records.length === 0 ? (
-        <Card className="rounded-2xl">
+        <Card>
           <CardContent>
             <EmptyState
               icon={<HugeiconsIcon icon={File01Icon} size={22} />}

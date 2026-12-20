@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { Badge } from "@/components/common/Badge";
-import { Card, CardContent } from "@/components/ui/card";
+import { Panel } from "@/components/common/kit";
 import { formatDate, formatDateOnly } from "@/utils/formatDate";
 import type { OrgRecordView } from "@/lib/api";
 
@@ -11,10 +11,9 @@ export function PatientRecordList({ records }: { records: OrgRecordView[] }) {
   const [expanded, setExpanded] = useState<string | null>(null);
 
   return (
-    <div className="space-y-3">
+    <Panel>
       {records.map((record) => (
-        <Card key={record.id} className="rounded-2xl">
-          <CardContent className="flex flex-col gap-2">
+        <div key={record.id} className="flex flex-col gap-2 py-4">
             <div className="flex flex-wrap items-start justify-between gap-2">
               <div className="min-w-0">
                 <p className="truncate font-semibold text-foreground">{record.title ?? record.type}</p>
@@ -26,7 +25,7 @@ export function PatientRecordList({ records }: { records: OrgRecordView[] }) {
             </div>
             <p className="text-sm text-foreground">{record.summary}</p>
             {expanded === record.id && (
-              <div className="space-y-2 rounded-lg bg-muted/50 p-3 text-sm">
+              <div className="space-y-2 rounded-2xl bg-muted p-4 text-14 break-words">
                 <p className="whitespace-pre-wrap text-foreground">{record.details}</p>
                 {record.notes && (
                   <p className="whitespace-pre-wrap text-xs text-muted-foreground">Notes: {record.notes}</p>
@@ -43,9 +42,8 @@ export function PatientRecordList({ records }: { records: OrgRecordView[] }) {
                 {expanded === record.id ? "Hide details" : "View details"}
               </button>
             </div>
-          </CardContent>
-        </Card>
+          </div>
       ))}
-    </div>
+    </Panel>
   );
 }

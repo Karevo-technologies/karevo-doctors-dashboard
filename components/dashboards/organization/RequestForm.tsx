@@ -36,10 +36,10 @@ export function RequestForm({ onSubmit, onCancel, submitting, error }: RequestFo
 
   const chip = (active: boolean) =>
     cn(
-      "rounded-full border px-3 py-1.5 text-xs font-medium transition-colors",
+      "h-9 rounded-full px-4 text-13 font-semibold transition-colors",
       active
-        ? "border-primary bg-primary text-primary-foreground"
-        : "border-border bg-card text-muted-foreground hover:bg-muted",
+        ? "bg-brand-600 text-white dark:bg-brand-500"
+        : "bg-muted text-ink-soft hover:bg-cloud hover:text-ink",
     );
 
   return (
@@ -48,7 +48,7 @@ export function RequestForm({ onSubmit, onCancel, submitting, error }: RequestFo
         <Label>Records to request</Label>
         <div className="flex flex-wrap gap-2">
           {REQUESTABLE_CATEGORIES.map((c) => (
-            <button key={c} type="button" className={chip(scope.includes(c))} onClick={() => toggle(c)}>
+            <button key={c} type="button" aria-pressed={scope.includes(c)} className={chip(scope.includes(c))} onClick={() => toggle(c)}>
               {CATEGORY_LABEL[c]}
             </button>
           ))}
@@ -61,7 +61,7 @@ export function RequestForm({ onSubmit, onCancel, submitting, error }: RequestFo
         <Label>Access for</Label>
         <div className="flex gap-2">
           {CONSENT_DAYS.map((d) => (
-            <button key={d} type="button" className={chip(days === d)} onClick={() => setDays(d)}>
+            <button key={d} type="button" aria-pressed={days === d} className={chip(days === d)} onClick={() => setDays(d)}>
               {d} days
             </button>
           ))}

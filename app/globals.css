@@ -3,8 +3,44 @@
 @import "shadcn/tailwind.css";
 
 @custom-variant dark (&:is(.dark *));
+/* A desktop window too short for the roomy sign-in form, e.g. most laptops. Stack it as lg:short: where it has to beat an lg: class. */
+@custom-variant short (@media (min-width: 1024px) and (max-height: 900px));
+
+/* Karevo's brand purple and type scale, shared with the users app. */
+@theme {
+  --color-brand-50: #f4f0ff;
+  --color-brand-100: #ebe3ff;
+  --color-brand-200: #d8c9ff;
+  --color-brand-300: #bca3ff;
+  --color-brand-400: #9a72ff;
+  --color-brand-500: #7640f5;
+  --color-brand-600: #3b00c5;
+  --color-brand-700: #3200a6;
+  --color-brand-800: #290087;
+  --color-brand-900: #21006b;
+  --color-brand-950: #14003f;
+  /* Pixel sizes; also listed in lib/utils.ts so cn() knows they are sizes. */
+  --text-11: 11px;
+  --text-12: 12px;
+  --text-13: 13px;
+  --text-14: 14px;
+  --text-15: 15px;
+  --text-16: 16px;
+  --text-18: 18px;
+  --text-32: 32px;
+}
 
 @theme inline {
+  --color-paper: var(--paper);
+  --color-cloud: var(--border);
+  --color-ink: var(--foreground);
+  --color-ink-soft: var(--muted-foreground);
+  --color-success: var(--success);
+  --color-success-soft: var(--success-soft);
+  --color-warning: var(--warning);
+  --color-warning-soft: var(--warning-soft);
+  --color-danger: var(--destructive);
+  --color-danger-soft: var(--danger-soft);
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --font-sans: var(--font-sans);
@@ -49,23 +85,29 @@
 }
 
 :root {
-  --background: oklch(1 0 0);
-  --foreground: oklch(0.145 0 0);
-  --card: oklch(1 0 0);
-  --card-foreground: oklch(0.145 0 0);
-  --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.145 0 0);
+  --paper: hsl(250 33% 98%);
+  --success: hsl(166 66% 33%);
+  --success-soft: hsl(160 60% 95%);
+  --warning: hsl(32 95% 40%);
+  --warning-soft: hsl(43 100% 94%);
+  --danger-soft: hsl(0 86% 97%);
+  --background: hsl(0 0% 100%);
+  --foreground: hsl(248 40% 11%);
+  --card: hsl(0 0% 100%);
+  --card-foreground: hsl(248 40% 11%);
+  --popover: hsl(0 0% 100%);
+  --popover-foreground: hsl(248 40% 11%);
   --primary: #3b00c5;
-  --primary-foreground: oklch(0.985 0 0);
-  --secondary: oklch(0.97 0 0);
-  --secondary-foreground: oklch(0.205 0 0);
-  --muted: oklch(0.97 0 0);
-  --muted-foreground: oklch(0.556 0 0);
-  --accent: #f4f0ff;
-  --accent-foreground: #3b00c5;
-  --destructive: oklch(0.577 0.245 27.325);
-  --border: oklch(0.922 0 0);
-  --input: oklch(0.922 0 0);
+  --primary-foreground: hsl(0 0% 100%);
+  --secondary: hsl(252 100% 97%);
+  --secondary-foreground: hsl(258 100% 33%);
+  --muted: hsl(250 25% 96%);
+  --muted-foreground: hsl(248 9% 45%);
+  --accent: hsl(252 100% 97%);
+  --accent-foreground: hsl(258 100% 33%);
+  --destructive: hsl(0 72% 51%);
+  --border: hsl(250 20% 91%);
+  --input: hsl(250 20% 88%);
   --ring: #3b00c5;
   --chart-1: oklch(0.87 0 0);
   --chart-2: oklch(0.556 0 0);
@@ -73,47 +115,53 @@
   --chart-4: oklch(0.371 0 0);
   --chart-5: oklch(0.269 0 0);
   --radius: 0.75rem;
-  --sidebar: oklch(0.985 0 0);
-  --sidebar-foreground: oklch(0.145 0 0);
+  --sidebar: hsl(0 0% 100%);
+  --sidebar-foreground: hsl(248 40% 11%);
   --sidebar-primary: #3b00c5;
   --sidebar-primary-foreground: oklch(0.985 0 0);
   --sidebar-accent: #f4f0ff;
   --sidebar-accent-foreground: #3b00c5;
-  --sidebar-border: oklch(0.922 0 0);
+  --sidebar-border: hsl(250 20% 91%);
   --sidebar-ring: #3b00c5;
 }
 
 .dark {
-  --background: oklch(0.145 0 0);
-  --foreground: oklch(0.985 0 0);
-  --card: oklch(0.205 0 0);
-  --card-foreground: oklch(0.985 0 0);
-  --popover: oklch(0.205 0 0);
-  --popover-foreground: oklch(0.985 0 0);
-  --primary: #9a72ff;
-  --primary-foreground: #14003f;
-  --secondary: oklch(0.269 0 0);
-  --secondary-foreground: oklch(0.985 0 0);
-  --muted: oklch(0.269 0 0);
-  --muted-foreground: oklch(0.708 0 0);
-  --accent: oklch(0.269 0 0);
-  --accent-foreground: #bca3ff;
-  --destructive: oklch(0.704 0.191 22.216);
-  --border: oklch(1 0 0 / 10%);
-  --input: oklch(1 0 0 / 15%);
-  --ring: #9a72ff;
+  --paper: hsl(250 30% 6%);
+  --success: hsl(160 55% 52%);
+  --success-soft: hsl(165 40% 13%);
+  --warning: hsl(38 92% 60%);
+  --warning-soft: hsl(35 40% 13%);
+  --danger-soft: hsl(0 40% 14%);
+  --background: hsl(250 30% 6%);
+  --foreground: hsl(250 30% 97%);
+  --card: hsl(250 28% 9%);
+  --card-foreground: hsl(250 30% 97%);
+  --popover: hsl(250 28% 9%);
+  --popover-foreground: hsl(250 30% 97%);
+  --primary: hsl(255 100% 72%);
+  --primary-foreground: hsl(258 100% 12%);
+  --secondary: hsl(255 40% 16%);
+  --secondary-foreground: hsl(255 100% 85%);
+  --muted: hsl(250 22% 14%);
+  --muted-foreground: hsl(250 12% 68%);
+  --accent: hsl(255 40% 16%);
+  --accent-foreground: hsl(255 100% 85%);
+  --destructive: hsl(0 80% 66%);
+  --border: hsl(250 20% 18%);
+  --input: hsl(250 20% 22%);
+  --ring: hsl(255 100% 75%);
   --chart-1: oklch(0.87 0 0);
   --chart-2: oklch(0.556 0 0);
   --chart-3: oklch(0.439 0 0);
   --chart-4: oklch(0.371 0 0);
   --chart-5: oklch(0.269 0 0);
-  --sidebar: oklch(0.205 0 0);
-  --sidebar-foreground: oklch(0.985 0 0);
+  --sidebar: hsl(250 28% 9%);
+  --sidebar-foreground: hsl(250 30% 97%);
   --sidebar-primary: #9a72ff;
   --sidebar-primary-foreground: #14003f;
   --sidebar-accent: oklch(0.269 0 0);
   --sidebar-accent-foreground: #bca3ff;
-  --sidebar-border: oklch(1 0 0 / 10%);
+  --sidebar-border: hsl(250 20% 18%);
   --sidebar-ring: #9a72ff;
 }
 

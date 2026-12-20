@@ -12,11 +12,11 @@ import type { PatientSearchResult } from "@/mock/patientData";
 import { PatientSearchBar } from "@/components/dashboards/organization/PatientSearchBar";
 import { RequestForm } from "@/components/dashboards/organization/RequestForm";
 import { Modal } from "@/components/common/Modal";
-import { Badge, BADGE_VARIANT_CLASSES } from "@/components/common/Badge";
+import { Badge } from "@/components/common/Badge";
 import { Button } from "@/components/common/Button";
 import { EmptyState } from "@/components/common/EmptyState";
+import { Avatar, PageIntro } from "@/components/common/kit";
 import { Card, CardContent } from "@/components/ui/card";
-import { cn } from "@/lib/utils";
 import { api, ApiError, type OrgConsentView, type PatientLookupView, type ShareCategory } from "@/lib/api";
 
 type SearchState = "idle" | "searching" | "found" | "not-found";
@@ -66,39 +66,29 @@ export default function OrganizationSearchPage() {
   };
 
   return (
-    <div className="mx-auto max-w-2xl space-y-6">
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <div>
-          <h1 className="text-xl font-semibold text-foreground">Find a Patient</h1>
-          <p className="mt-1 text-sm text-muted-foreground">
-            Search by Karevo ID to see a patient or request access to their records.
-          </p>
-        </div>
-      </div>
+    <div className="max-w-3xl space-y-6">
+      <PageIntro title="Find a Patient" description="Search by Karevo ID to see a patient or request access to their records." />
 
       <PatientSearchBar onSearch={handleSearch} loading={state === "searching"} />
 
       {state === "idle" && (
-        <Card className="rounded-2xl">
+        <Card>
           <CardContent>
             <EmptyState
               icon={<HugeiconsIcon icon={Search01Icon} size={22} />}
               title="Search for a patient"
-              message="Enter a patient's K-ID number above to find their profile and request record access."
+              message="Enter a patient's Karevo ID above to find their profile and request record access."
             />
           </CardContent>
         </Card>
       )}
 
       {state === "found" && result && (
-        <Card className="rounded-2xl">
+        <Card>
           <CardContent className="flex flex-col gap-4">
             <div className="flex items-center justify-between gap-4">
               <div className="flex items-center gap-3">
-                <div className="flex size-11 shrink-0 items-center justify-center rounded-full bg-primary text-sm font-semibold text-primary-foreground">
-                  {result.firstName[0]}
-                  {result.lastName[0]}
-                </div>
+                <Avatar name={`${result.firstName} ${result.lastName}`} tone="brand" />
                 <div>
                   <p className="font-semibold text-foreground">
                     {result.firstName} {result.lastName}
@@ -113,12 +103,7 @@ export default function OrganizationSearchPage() {
               />
             </div>
             {submitted ? (
-              <p
-                className={cn(
-                  "rounded-full px-4 py-2.5 text-sm font-medium",
-                  BADGE_VARIANT_CLASSES.approved
-                )}
-              >
+              <p className="rounded-2xl bg-success-soft px-4 py-3 text-14 font-medium text-success">
                 Request sent. The patient will be notified.
               </p>
             ) : (
@@ -134,23 +119,16 @@ export default function OrganizationSearchPage() {
       )}
 
       {state === "not-found" && (
-        <Card className="rounded-2xl">
+        <Card>
           <CardContent className="flex items-start justify-between gap-4">
             <div className="flex items-start gap-3">
-              <div
-                className={cn(
-                  "flex size-9 shrink-0 items-center justify-center rounded-full",
-                  BADGE_VARIANT_CLASSES.declined
-                )}
-              >
-                <HugeiconsIcon icon={AlertCircleIcon} size={17} />
-              </div>
+              <Avatar icon={AlertCircleIcon} tone="danger" />
               <div>
                 <p className="text-sm font-semibold text-foreground">
-                  No patient found with this K-ID number
+                  No patient found with this Karevo ID
                 </p>
                 <p className="mt-0.5 text-sm text-muted-foreground">
-                  Check the ID ({lastQuery}) and try again. If they&apos;re new to Karevo, ask them to sign up in the Karevo app. Their ID appears on their ID card.
+                  Check the ID ({lastQuery}) and try again. If they&apos;re new to Karevo, ask them to sign up in the Karevo app. Their ID is on their Home page in the app.
                 </p>
               </div>
             </div>

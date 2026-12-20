@@ -7,7 +7,7 @@ import { Alert02Icon, Delete02Icon, FileUploadIcon, HourglassIcon, Tick02Icon } 
 import { Badge } from "@/components/common/Badge";
 import { Button } from "@/components/common/Button";
 import { LoadingSpinner } from "@/components/common/LoadingSpinner";
-import { Card, CardContent } from "@/components/ui/card";
+import { Alert, Avatar, PageIntro, Panel } from "@/components/common/kit";
 import { useAuth } from "@/context/AuthContext";
 import {
   api,
@@ -82,7 +82,7 @@ export function VerificationPanel() {
   if (!profile) return null;
   if (!view) {
     return loadError ? (
-      <div className="mx-auto max-w-2xl space-y-3">
+      <div className="max-w-3xl space-y-3">
         <p className="text-sm text-destructive">{loadError}</p>
         <Button variant="outline" onClick={load}>
           Try again
@@ -111,17 +111,13 @@ export function VerificationPanel() {
   };
 
   return (
-    <div className="mx-auto max-w-2xl space-y-6">
-      <div>
-        <h1 className="text-xl font-semibold text-foreground">
-          {submitted ? "We're checking your documents" : `Get ${profile.name} verified`}
-        </h1>
-        <p className="mt-1 text-sm text-muted-foreground">
-          {submitted
+    <div className="max-w-3xl space-y-6">
+      <PageIntro
+        title={submitted ? "We're checking your documents" : `Get ${profile.name} verified`}
+        description={submitted
             ? "We'll email you when we've finished. You can close this page."
             : "Upload the documents below and send them to us. Patient search, requests and your team open once we've checked them."}
-        </p>
-      </div>
+      />
 
       {submitted && view.submittedAt && (
         <Notice icon={HourglassIcon} title={`Sent on ${formatDateOnly(view.submittedAt)}`}>
@@ -135,11 +131,11 @@ export function VerificationPanel() {
         </Notice>
       )}
 
-      <div className="space-y-3">
+      <Panel>
         {view.documents.map((doc) => (
           <DocumentCard key={doc.type} doc={doc} editable={editable} onChange={setView} onBusy={(d) => setUploads((n) => n + d)} />
         ))}
-      </div>
+      </Panel>
 
       {!submitted &&
         (isOrgAdmin ? (
@@ -154,13 +150,11 @@ export function VerificationPanel() {
               </p>
             )}
             {error && (
-              <p role="alert" className="text-sm text-destructive">
-                {error}
-              </p>
+              <Alert>{error}</Alert>
             )}
             <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
               <Button
-                className="h-auto rounded-full px-5 py-2.5"
+                
                 loading={submitting}
                 disabled={missing.length > 0 || missingDetails || uploads > 0}
                 onClick={submit}
@@ -195,11 +189,11 @@ function Notice({
   return (
     <div
       className={cn(
-        "flex gap-3 rounded-2xl border p-4",
-        warning ? "border-amber-500/40 bg-amber-500/10" : "border-primary/20 bg-accent",
+        "flex gap-3 rounded-[24px] p-4",
+        warning ? "bg-warning-soft" : "bg-brand-50 dark:bg-brand-950",
       )}
     >
-      <HugeiconsIcon icon={icon} size={18} className="mt-0.5 shrink-0 text-foreground" />
+      <HugeiconsIcon icon={icon} size={20} className={cn("mt-0.5 shrink-0", warning ? "text-warning" : "text-brand-700 dark:text-brand-300")} />
       <div className="min-w-0">
         <p className="text-sm font-semibold text-foreground">{title}</p>
         <p className="mt-0.5 whitespace-pre-line break-words text-sm text-muted-foreground">{children}</p>
@@ -248,23 +242,15 @@ function DocumentCard({
     });
 
   return (
-    <Card className="rounded-2xl">
-      <CardContent className="space-y-3">
-        <div className="flex items-start gap-3">
-          <div
-            className={cn(
-              "flex size-10 shrink-0 items-center justify-center rounded-full",
-              doc.file ? "bg-primary text-primary-foreground" : "bg-accent text-accent-foreground",
-            )}
-          >
-            <HugeiconsIcon icon={doc.file ? Tick02Icon : FileUploadIcon} size={18} />
-          </div>
+    <div className="space-y-3 py-4">
+        <div className="flex items-start gap-4">
+          <Avatar icon={doc.file ? Tick02Icon : FileUploadIcon} tone={doc.file ? "success" : "brand"} />
           <div className="min-w-0 flex-1">
             <div className="flex flex-wrap items-center gap-2">
-              <p className="text-sm font-semibold text-foreground">{text.title}</p>
+              <p className="text-15 font-medium text-ink">{text.title}</p>
               {!doc.required && <Badge label="Optional" variant="neutral" />}
             </div>
-            <p className="mt-0.5 text-xs text-muted-foreground">{text.help}</p>
+            <p className="mt-0.5 text-13 leading-relaxed text-ink-soft">{text.help}</p>
             {doc.file && (
               <p className="mt-2 break-all text-xs font-medium text-foreground">
                 {doc.file.name} <span className="font-normal text-muted-foreground">· {fileSize(doc.file.size)}</span>
@@ -280,7 +266,7 @@ function DocumentCard({
         )}
 
         {editable && (
-          <div className="flex items-center gap-2 pl-[3.25rem]">
+          <div className="flex items-center gap-2 pl-15">
             <input
               ref={input}
               type="file"
@@ -311,7 +297,6 @@ function DocumentCard({
             {!doc.file && <span className="text-xs text-muted-foreground">PDF, JPG or PNG, up to 4 MB</span>}
           </div>
         )}
-      </CardContent>
-    </Card>
+      </div>
   );
 }

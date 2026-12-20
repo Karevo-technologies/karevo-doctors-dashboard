@@ -72,11 +72,11 @@ export function AddPatientModal({ open, onClose, onCreated }: AddPatientModalPro
             </p>
           </div>
           <div className="mt-2 flex gap-3">
-            <Button variant="ghost" className="h-auto rounded-full px-5 py-2.5" onClick={handleClose}>
+            <Button variant="ghost"  onClick={handleClose}>
               Done
             </Button>
             <Link href={`/dashboards/organization/patients/${created.kidNumber}`} onClick={handleClose}>
-              <Button variant="outline" className="h-auto rounded-full px-5 py-2.5">
+              <Button variant="outline">
                 View Profile
               </Button>
             </Link>
@@ -113,12 +113,11 @@ export function AddPatientModal({ open, onClose, onCreated }: AddPatientModalPro
             <Button
               type="button"
               variant="ghost"
-              className="h-auto rounded-full px-4 py-2.5"
               onClick={handleClose}
             >
               Cancel
             </Button>
-            <Button type="submit" className="h-auto rounded-full px-4 py-2.5">
+            <Button type="submit">
               Add Patient
             </Button>
           </div>

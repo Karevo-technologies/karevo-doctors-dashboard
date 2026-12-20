@@ -34,22 +34,24 @@ export function PatientSearchBar({ onSearch, loading }: PatientSearchBarProps) {
           <HugeiconsIcon
             icon={Search01Icon}
             size={17}
-            className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-muted-foreground"
+            className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-muted-foreground"
           />
           <Input
             value={value}
             onChange={(e) => setValue(e.target.value)}
             placeholder="Karevo ID, e.g. KV-1234-5678-9012"
-            className="h-11 rounded-full pl-10 text-[15px]"
+            aria-label="Karevo ID"
+            aria-invalid={touched && !isValid}
+            className="pl-11"
           />
         </div>
         {touched && !isValid && (
-          <p className="mt-1.5 ml-1 text-xs text-destructive">
+          <p className="mt-1.5 ml-1 text-13 text-danger">
             Enter a valid Karevo ID in the format KV-XXXX-XXXX-XXXX
           </p>
         )}
       </div>
-      <Button type="submit" loading={loading} size="lg" className="h-11 rounded-full px-6">
+      <Button type="submit" loading={loading} className="h-12 px-6">
         <HugeiconsIcon icon={Search01Icon} size={16} />
         Search
       </Button>
