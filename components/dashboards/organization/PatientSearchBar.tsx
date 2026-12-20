@@ -6,7 +6,7 @@ import { Search01Icon } from "@hugeicons/core-free-icons";
 import { Button } from "@/components/common/Button";
 import { Input } from "@/components/ui/input";
 
-const KID_PATTERN = /^KV-\d{4}-\d{4}$/i;
+const KID_PATTERN = /^KV-\d{4}-\d{4}-\d{4}$/i;
 
 interface PatientSearchBarProps {
   onSearch: (kidNumber: string) => void;
@@ -39,13 +39,13 @@ export function PatientSearchBar({ onSearch, loading }: PatientSearchBarProps) {
           <Input
             value={value}
             onChange={(e) => setValue(e.target.value)}
-            placeholder="Enter Karevo ID (e.g. KV-1234-5678)"
+            placeholder="Karevo ID, e.g. KV-1234-5678-9012"
             className="h-11 rounded-full pl-10 text-[15px]"
           />
         </div>
         {touched && !isValid && (
           <p className="mt-1.5 ml-1 text-xs text-destructive">
-            Enter a valid Karevo ID in the format KV-XXXX-XXXX
+            Enter a valid Karevo ID in the format KV-XXXX-XXXX-XXXX
           </p>
         )}
       </div>
