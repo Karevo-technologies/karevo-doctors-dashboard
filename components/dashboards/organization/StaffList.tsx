@@ -52,7 +52,9 @@ function InviteLink({ url }: { url: string }) {
 
 /** Staff list for the organisation. Admins can invite, resend invites and remove people. */
 export function StaffList({ title, description }: { title: string; description: string }) {
-  const { member: me, isOrgAdmin } = useAuth();
+  const { member: me, isOrgAdmin, profile } = useAuth();
+  // The API refuses invites until Karevo verifies the organisation.
+  const verified = profile?.status === "verified";
   const { data, error, loading, reload } = useApi(useCallback(() => api<MemberView[]>("/org/members"), []));
 
   const [inviteOpen, setInviteOpen] = useState(false);
@@ -134,13 +136,19 @@ export function StaffList({ title, description }: { title: string; description: 
           <h1 className="text-xl font-semibold text-foreground">{title}</h1>
           <p className="mt-1 text-sm text-muted-foreground">{description}</p>
         </div>
-        {isOrgAdmin && (
+        {isOrgAdmin && verified && (
           <Button className="h-auto shrink-0 rounded-full px-4 py-2.5" onClick={openInvite}>
             <HugeiconsIcon icon={UserAdd01Icon} size={16} />
             Invite staff
           </Button>
         )}
       </div>
+
+      {isOrgAdmin && !verified && (
+        <p className="rounded-2xl border border-primary/20 bg-accent p-4 text-sm text-foreground">
+          You can invite your team once Karevo has verified your organisation.
+        </p>
+      )}
 
       {rowError && <p className="text-sm text-destructive">{rowError}</p>}
 
@@ -182,7 +190,7 @@ export function StaffList({ title, description }: { title: string; description: 
                     label={m.status === "active" ? "Active" : "Invited"}
                     variant={m.status === "active" ? "approved" : "pending"}
                   />
-                  {isOrgAdmin && m.status === "invited" && (
+                  {isOrgAdmin && verified && m.status === "invited" && (
                     <Button size="sm" variant="outline" loading={busyId === m.id} onClick={() => resend(m)}>
                       Resend
                     </Button>

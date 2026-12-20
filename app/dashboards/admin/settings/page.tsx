@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type FormEvent, type ReactNode } from "react";
+import { useCallback, useState, type FormEvent, type ReactNode } from "react";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { CheckmarkCircle01Icon, Building01Icon, Mail01Icon } from "@hugeicons/core-free-icons";
 import type { IconSvgElement } from "@hugeicons/react";
@@ -11,7 +11,8 @@ import { LoadingSpinner } from "@/components/common/LoadingSpinner";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { api, ApiError, ORG_KIND_LABEL, type OrgKind, type OrgProfileView } from "@/lib/api";
+import { api, ApiError, ORG_KIND_LABEL, type OrgKind, type OrgProfileView, type OrgVerificationView } from "@/lib/api";
+import { useApi } from "@/lib/useApi";
 import { formatDateOnly } from "@/utils/formatDate";
 import { cn } from "@/lib/utils";
 
@@ -48,6 +49,9 @@ export default function AdminSettingsPage() {
 
 function SettingsForm({ profile }: { profile: OrgProfileView }) {
   const { setProfile } = useAuth();
+  // Checked against the organisation's documents, so they're fixed from the moment those are sent (D-36).
+  const verification = useApi(useCallback(() => api<OrgVerificationView>("/org/verification"), []));
+  const locked = profile.status !== "pending" || !!verification.data?.submittedAt;
   const [form, setForm] = useState<ProfileForm>(() => toForm(profile));
   const [saved, setSaved] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -111,7 +115,7 @@ function SettingsForm({ profile }: { profile: OrgProfileView }) {
               icon={<HugeiconsIcon icon={CheckmarkCircle01Icon} size={12} />}
             />
           ) : (
-            <Badge label={profile.status === "pending" ? "Awaiting Karevo review" : profile.status} variant="pending" />
+            <Badge label={profile.status !== "pending" ? profile.status : verification.data?.submittedAt ? "Awaiting Karevo review" : "Not verified yet"} variant="pending" />
           )}
         </CardContent>
       </Card>
@@ -120,11 +124,18 @@ function SettingsForm({ profile }: { profile: OrgProfileView }) {
         <Card className="rounded-2xl">
           <CardContent className="space-y-5">
             <SectionHeading icon={Building01Icon} title="Organisation Details" />
+            {locked && (
+              <p className="text-xs text-muted-foreground">
+                Karevo checks your name, type, CAC number and authorised person against your documents, so you can&apos;t change
+                them here. Contact Karevo if one of them is wrong.
+              </p>
+            )}
             <div className="grid gap-4 sm:grid-cols-2">
               <Field
                 label="Organisation Name"
                 value={form.name}
                 onChange={setField("name")}
+                disabled={locked}
                 className="sm:col-span-2"
               />
               <div className="space-y-1.5">
@@ -133,7 +144,8 @@ function SettingsForm({ profile }: { profile: OrgProfileView }) {
                   id="org-kind"
                   value={form.kind}
                   onChange={(e) => setField("kind")(e.target.value)}
-                  className="h-10 w-full rounded-lg border border-input bg-background px-2.5 text-sm text-foreground"
+                  disabled={locked}
+                  className="disabled:cursor-not-allowed disabled:opacity-60 h-10 w-full rounded-lg border border-input bg-background px-2.5 text-sm text-foreground"
                 >
                   {(Object.keys(ORG_KIND_LABEL) as OrgKind[]).map((k) => (
                     <option key={k} value={k}>
@@ -142,7 +154,7 @@ function SettingsForm({ profile }: { profile: OrgProfileView }) {
                   ))}
                 </select>
               </div>
-              <Field label="CAC Number" value={form.cacNumber} onChange={setField("cacNumber")} />
+              <Field label="CAC Number" value={form.cacNumber} onChange={setField("cacNumber")} disabled={locked} />
             </div>
           </CardContent>
         </Card>
@@ -157,6 +169,7 @@ function SettingsForm({ profile }: { profile: OrgProfileView }) {
                 label="Authorised Person"
                 value={form.authorisedPerson}
                 onChange={setField("authorisedPerson")}
+                disabled={locked}
                 className="sm:col-span-2"
               />
             </div>
@@ -202,14 +215,15 @@ interface FieldProps {
   value: string;
   onChange: (value: string) => void;
   type?: string;
+  disabled?: boolean;
   className?: string;
 }
 
-function Field({ label, value, onChange, type = "text", className }: FieldProps): ReactNode {
+function Field({ label, value, onChange, type = "text", disabled, className }: FieldProps): ReactNode {
   return (
     <div className={cn("space-y-1.5", className)}>
       <Label>{label}</Label>
-      <Input type={type} value={value} onChange={(e) => onChange(e.target.value)} className="h-10" />
+      <Input type={type} value={value} onChange={(e) => onChange(e.target.value)} disabled={disabled} className="h-10" />
     </div>
   );
 }
