@@ -8,6 +8,7 @@ import { useAuth } from "@/context/AuthContext";
 import { Badge, BADGE_VARIANT_CLASSES } from "@/components/common/Badge";
 import { Button } from "@/components/common/Button";
 import { LoadingSpinner } from "@/components/common/LoadingSpinner";
+import { Alert, Avatar, PageIntro } from "@/components/common/kit";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -15,11 +16,6 @@ import { api, ApiError, ORG_KIND_LABEL, type OrgKind, type OrgProfileView, type 
 import { useApi } from "@/lib/useApi";
 import { formatDateOnly } from "@/utils/formatDate";
 import { cn } from "@/lib/utils";
-
-function initials(name: string) {
-  const words = name.split(" ").filter(Boolean);
-  return ((words[0]?.[0] ?? "") + (words[1]?.[0] ?? "")).toUpperCase();
-}
 
 type ProfileForm = {
   name: string;
@@ -88,20 +84,12 @@ function SettingsForm({ profile }: { profile: OrgProfileView }) {
   };
 
   return (
-    <div className="mx-auto max-w-2xl space-y-6">
-      <div>
-        <h1 className="text-xl font-semibold text-foreground">Organisation Settings</h1>
-        <p className="mt-1 text-sm text-muted-foreground">
-          Update your organisation&apos;s registered details. Patients see your organisation&apos;s name on records and
-          requests.
-        </p>
-      </div>
+    <div className="max-w-3xl space-y-6">
+      <PageIntro title="Organisation settings" description="Your organisation's registered details. Patients see your organisation's name on records and requests." />
 
-      <Card className="rounded-2xl">
+      <Card>
         <CardContent className="flex items-center gap-4">
-          <div className="flex size-14 shrink-0 items-center justify-center rounded-full bg-primary text-lg font-semibold text-primary-foreground">
-            {initials(form.name)}
-          </div>
+          <Avatar name={form.name} tone="brand" className="size-14" />
           <div className="min-w-0 flex-1">
             <p className="truncate font-semibold text-foreground">{form.name}</p>
             <p className="text-sm text-muted-foreground">
@@ -121,7 +109,7 @@ function SettingsForm({ profile }: { profile: OrgProfileView }) {
       </Card>
 
       <form onSubmit={handleSubmit} className="space-y-6">
-        <Card className="rounded-2xl">
+        <Card>
           <CardContent className="space-y-5">
             <SectionHeading icon={Building01Icon} title="Organisation Details" />
             {locked && (
@@ -145,7 +133,7 @@ function SettingsForm({ profile }: { profile: OrgProfileView }) {
                   value={form.kind}
                   onChange={(e) => setField("kind")(e.target.value)}
                   disabled={locked}
-                  className="disabled:cursor-not-allowed disabled:opacity-60 h-10 w-full rounded-lg border border-input bg-background px-2.5 text-sm text-foreground"
+                  className="h-12 w-full rounded-2xl border-[1.5px] border-transparent bg-muted px-4 text-16 text-ink outline-none focus-visible:border-ink-soft/60 disabled:opacity-60 sm:text-15"
                 >
                   {(Object.keys(ORG_KIND_LABEL) as OrgKind[]).map((k) => (
                     <option key={k} value={k}>
@@ -159,7 +147,7 @@ function SettingsForm({ profile }: { profile: OrgProfileView }) {
           </CardContent>
         </Card>
 
-        <Card className="rounded-2xl">
+        <Card>
           <CardContent className="space-y-5">
             <SectionHeading icon={Mail01Icon} title="Contact Information" />
             <div className="grid gap-4 sm:grid-cols-2">
@@ -176,10 +164,10 @@ function SettingsForm({ profile }: { profile: OrgProfileView }) {
           </CardContent>
         </Card>
 
-        {error && <p className="text-sm text-destructive">{error}</p>}
+        <Alert>{error}</Alert>
 
         <div className="flex items-center gap-3">
-          <Button type="submit" loading={saving} className="h-auto rounded-full px-4 py-2.5">
+          <Button type="submit" loading={saving}>
             Save Changes
           </Button>
           {saved && (
@@ -205,7 +193,7 @@ function SectionHeading({ icon, title }: { icon: IconSvgElement; title: string }
       <div className="flex size-8 shrink-0 items-center justify-center rounded-full bg-accent text-accent-foreground">
         <HugeiconsIcon icon={icon} size={15} />
       </div>
-      <h2 className="text-sm font-semibold text-foreground">{title}</h2>
+      <h2 className="text-18 font-bold tracking-tight text-ink">{title}</h2>
     </div>
   );
 }
@@ -223,7 +211,7 @@ function Field({ label, value, onChange, type = "text", disabled, className }: F
   return (
     <div className={cn("space-y-1.5", className)}>
       <Label>{label}</Label>
-      <Input type={type} value={value} onChange={(e) => onChange(e.target.value)} disabled={disabled} className="h-10" />
+      <Input type={type} value={value} onChange={(e) => onChange(e.target.value)} disabled={disabled} />
     </div>
   );
 }

@@ -8,8 +8,7 @@ import { RequestCard } from "@/components/dashboards/organization/RequestCard";
 import { EmptyState } from "@/components/common/EmptyState";
 import { Button } from "@/components/common/Button";
 import { LoadingSpinner } from "@/components/common/LoadingSpinner";
-import { Card, CardContent } from "@/components/ui/card";
-import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { PageIntro, Panel, Segmented } from "@/components/common/kit";
 import { api, type OrgConsentView, type Page } from "@/lib/api";
 import { toRecordRequest } from "@/lib/consents";
 import { useApi } from "@/lib/useApi";
@@ -53,36 +52,32 @@ export default function OrganizationRequestsPage() {
   };
 
   return (
-    <div className="mx-auto max-w-3xl space-y-6">
-      <div>
-        <h1 className="text-xl font-semibold text-foreground">Your Requests</h1>
-        <p className="mt-1 text-sm text-muted-foreground">
-          Track the record access requests you&apos;ve sent.
-        </p>
-      </div>
+    <div className="max-w-3xl space-y-6">
+      <PageIntro title="Your Requests" description="Track the record access requests you've sent." />
 
-      <Tabs value={tab} onValueChange={(v) => setTab(v as TabKey)}>
-        <TabsList className="h-auto rounded-full bg-muted p-1">
-          {TABS.map((t) => (
-            <TabsTrigger key={t.key} value={t.key} className="rounded-full px-4 py-1.5">
+      <Segmented
+        label="Show requests"
+        value={tab}
+        onChange={setTab}
+        options={TABS.map((t) => ({
+          value: t.key,
+          label: (
+            <>
               {t.label}
-              <span className="ml-1 text-xs text-muted-foreground">{tabCount[t.key]}</span>
-            </TabsTrigger>
-          ))}
-        </TabsList>
-      </Tabs>
+              <span className="text-12 text-ink-soft tabular-nums">{tabCount[t.key]}</span>
+            </>
+          ),
+        }))}
+      />
 
       {loading && !data ? (
         <LoadingSpinner />
       ) : error ? (
-        <Card className="rounded-2xl">
-          <CardContent>
-            <p className="text-sm text-destructive">{error.display}</p>
-          </CardContent>
-        </Card>
+        <Panel>
+            <p className="py-4 text-14 text-danger">{error.display}</p>
+          </Panel>
       ) : all.length === 0 ? (
-        <Card className="rounded-2xl">
-          <CardContent>
+        <Panel>
             <EmptyState
               icon={<HugeiconsIcon icon={File01Icon} size={22} />}
               title="No requests sent yet"
@@ -93,24 +88,21 @@ export default function OrganizationRequestsPage() {
                 </Link>
               }
             />
-          </CardContent>
-        </Card>
+          </Panel>
       ) : filtered.length === 0 ? (
-        <Card className="rounded-2xl">
-          <CardContent>
+        <Panel>
             <EmptyState
               icon={<HugeiconsIcon icon={InboxIcon} size={22} />}
               title="No requests here"
               message={`You have no ${tab} requests.`}
             />
-          </CardContent>
-        </Card>
+          </Panel>
       ) : (
-        <div className="space-y-3">
+        <Panel>
           {filtered.map((r) => (
             <RequestCard key={r.id} request={r} />
           ))}
-        </div>
+        </Panel>
       )}
     </div>
   );

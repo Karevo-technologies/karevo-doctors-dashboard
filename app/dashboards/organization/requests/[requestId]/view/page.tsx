@@ -10,6 +10,7 @@ import { Badge } from "@/components/common/Badge";
 import { EmptyState } from "@/components/common/EmptyState";
 import { Button } from "@/components/common/Button";
 import { LoadingSpinner } from "@/components/common/LoadingSpinner";
+import { Alert, Avatar, BackButton } from "@/components/common/kit";
 import { Card, CardContent } from "@/components/ui/card";
 import { formatDate } from "@/utils/formatDate";
 import { api, CATEGORY_LABEL, type OrgConsentView, type PatientRecordsView } from "@/lib/api";
@@ -53,7 +54,7 @@ export default function OrganizationRecordViewPage() {
             ? `The patient revoked access.${consent.note ? ` “${consent.note}”` : ""}`
             : "Access under this request has expired.";
     return (
-      <div className="mx-auto max-w-2xl">
+      <div className="max-w-3xl">
         <EmptyState
           icon={<HugeiconsIcon icon={SquareLock02Icon} size={22} />}
           title="These records are not available"
@@ -67,13 +68,17 @@ export default function OrganizationRecordViewPage() {
   const records = recordsView?.records ?? [];
 
   return (
-    <div className="mx-auto max-w-2xl space-y-6">
-      <Card className="rounded-2xl">
+    <div className="max-w-3xl space-y-6">
+      <BackButton href="/dashboards/organization/requests" label="Back to requests" />
+      <Card>
         <CardContent className="space-y-3">
-          <div className="flex flex-wrap items-start justify-between gap-2">
-            <div>
-              <p className="font-semibold text-foreground">{consent.patient.name}</p>
-              <p className="font-mono text-sm text-muted-foreground">{consent.patient.karevoId}</p>
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex min-w-0 items-center gap-4">
+              <Avatar name={consent.patient.name} tone="brand" className="size-14" />
+              <div className="min-w-0">
+                <h1 className="text-xl font-bold tracking-tight break-words text-ink">{consent.patient.name}</h1>
+                <p className="text-14 text-ink-soft tabular-nums">{consent.patient.karevoId}</p>
+              </div>
             </div>
             <Badge label={`Access until ${formatDate(consent.expiresAt)}`} variant="approved" />
           </div>
@@ -93,13 +98,9 @@ export default function OrganizationRecordViewPage() {
       {recordsLoading && !recordsView ? (
         <LoadingSpinner />
       ) : recordsError ? (
-        <Card className="rounded-2xl">
-          <CardContent>
-            <p className="text-sm text-destructive">{recordsError.display}</p>
-          </CardContent>
-        </Card>
+        <Alert>{recordsError.display}</Alert>
       ) : records.length === 0 ? (
-        <Card className="rounded-2xl">
+        <Card>
           <CardContent>
             <EmptyState
               icon={<HugeiconsIcon icon={File01Icon} size={22} />}
@@ -111,8 +112,6 @@ export default function OrganizationRecordViewPage() {
       ) : (
         <PatientRecordList records={records} />
       )}
-
-      {BACK}
     </div>
   );
 }

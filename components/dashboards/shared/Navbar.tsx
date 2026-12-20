@@ -4,106 +4,83 @@ import { useEffect } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { HugeiconsIcon } from "@hugeicons/react";
-import { Search01Icon, Notification01Icon, Menu01Icon } from "@hugeicons/core-free-icons";
-import { useAuth } from "@/context/AuthContext";
+import { Search01Icon } from "@hugeicons/core-free-icons";
+import { Avatar } from "@/components/common/kit";
 import { VerifiedBadge } from "@/components/dashboards/shared/VerifiedBadge";
 import { ViewSwitcher } from "@/components/dashboards/shared/ViewSwitcher";
 import { ThemeToggle } from "@/components/dashboards/shared/ThemeToggle";
-
-function getInitials(name: string) {
-  const words = name.replace(/^Dr\.?\s+/i, "").split(" ").filter(Boolean);
-  return ((words[0]?.[0] ?? "") + (words[words.length - 1]?.[0] ?? "")).toUpperCase();
-}
+import { useAuth } from "@/context/AuthContext";
 
 interface NavbarProps {
-  /** Page a global search shortcut should link to; omitted when no search page exists for the role */
+  /** Page the search box and Ctrl K open; omitted when the role has no search page. */
   searchHref?: string;
-  /** Opens the mobile nav drawer; omitted hides the hamburger button */
-  onMenuClick?: () => void;
 }
 
-// Top bar shown on every authenticated dashboard page: search, view switcher, status, theme
-export function Navbar({ searchHref, onMenuClick }: NavbarProps) {
+/** Top bar. Phones: who's signed in and where. Desktop: patient search, view switcher, theme. */
+export function Navbar({ searchHref }: NavbarProps) {
   const { org } = useAuth();
   const router = useRouter();
-  const isMac =
-    typeof navigator !== "undefined" && /Mac|iPhone|iPod|iPad/.test(navigator.userAgent);
+  const isMac = typeof navigator !== "undefined" && /Mac|iPhone|iPod|iPad/.test(navigator.userAgent);
 
   useEffect(() => {
     if (!searchHref) return;
-
-    const handleKeyDown = (e: KeyboardEvent) => {
+    const onKey = (e: KeyboardEvent) => {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
         e.preventDefault();
         router.push(searchHref);
       }
     };
-
-    window.addEventListener("keydown", handleKeyDown);
-    return () => window.removeEventListener("keydown", handleKeyDown);
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
   }, [searchHref, router]);
 
   return (
-    <header className="z-10 flex h-16 shrink-0 items-center justify-between gap-2 border-b border-border bg-card px-4 shadow-sm sm:gap-4 sm:px-6">
-      <div className="flex min-w-0 flex-1 items-center gap-2">
-        {onMenuClick && (
-          <button
-            type="button"
-            aria-label="Open menu"
-            onClick={onMenuClick}
-            className="flex size-9 shrink-0 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-muted hover:text-foreground sm:hidden"
-          >
-            <HugeiconsIcon icon={Menu01Icon} size={20} />
-          </button>
+    <header className="sticky top-0 z-30 border-b border-cloud/70 bg-paper/85 backdrop-blur-md">
+      <div className="flex h-16 items-center justify-between gap-3 px-4 lg:px-8">
+        {org && (
+          <div className="flex min-w-0 items-center gap-3 lg:hidden">
+            <Avatar name={org.authorisedPerson} tone="brand" className="size-10" />
+            <div className="min-w-0">
+              <p className="truncate text-12 leading-tight text-ink-soft">{org.authorisedPerson}</p>
+              <p className="flex items-center gap-1.5 text-16 leading-tight font-semibold text-ink">
+                <span className="truncate">{org.name}</span>
+                {org.verificationStatus === "verified" && <VerifiedBadge size={16} className="shrink-0" />}
+              </p>
+            </div>
+          </div>
         )}
-        {searchHref && (
-          <>
+
+        <div className="hidden min-w-0 flex-1 lg:block">
+          {searchHref && (
             <Link
               href={searchHref}
-              aria-label="Search patients"
-              className="flex size-9 shrink-0 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-muted hover:text-foreground sm:hidden"
+              className="flex h-10 w-full max-w-sm items-center gap-2.5 rounded-full bg-muted px-4 text-14 text-ink-soft transition-colors hover:bg-cloud"
             >
-              <HugeiconsIcon icon={Search01Icon} size={18} />
-            </Link>
-            <Link
-              href={searchHref}
-              className="hidden h-9 w-full max-w-xs items-center gap-2 rounded-full border border-border bg-muted/50 px-3.5 text-sm text-muted-foreground transition-colors hover:bg-muted sm:flex"
-            >
-              <HugeiconsIcon icon={Search01Icon} size={16} />
-              <span className="flex-1">Search patients...</span>
-              <kbd
-                suppressHydrationWarning
-                className="rounded-md bg-background px-1.5 py-0.5 text-[10px] font-medium text-muted-foreground/80 ring-1 ring-border"
-              >
+              <HugeiconsIcon icon={Search01Icon} size={17} />
+              <span className="flex-1">Find a patient</span>
+              <kbd suppressHydrationWarning className="rounded-full bg-card px-2 py-0.5 font-sans text-11 font-semibold">
                 {isMac ? "⌘K" : "Ctrl K"}
               </kbd>
             </Link>
-          </>
-        )}
-      </div>
-      <div className="flex shrink-0 items-center gap-1.5 sm:gap-3">
-        <ViewSwitcher />
-        {org?.verificationStatus === "verified" && (
-          <span className="hidden sm:inline-flex">
-            <VerifiedBadge size={20} />
-          </span>
-        )}
-        <button
-          type="button"
-          aria-label="Notifications"
-          className="flex size-8 shrink-0 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
-        >
-          <HugeiconsIcon icon={Notification01Icon} size={18} />
-        </button>
-        <ThemeToggle />
-        {org && (
-          <div
-            className="flex size-8 items-center justify-center rounded-full bg-primary text-xs font-semibold text-primary-foreground"
-            title={org.authorisedPerson}
-          >
-            {getInitials(org.authorisedPerson)}
-          </div>
-        )}
+          )}
+        </div>
+
+        <div className="flex shrink-0 items-center gap-2">
+          <ViewSwitcher />
+          <ThemeToggle />
+          {org && (
+            <div className="hidden items-center gap-3 pl-2 lg:flex">
+              <div className="max-w-48 min-w-0 text-right">
+                <p className="truncate text-13 font-semibold text-ink">{org.authorisedPerson}</p>
+                <p className="flex items-center justify-end gap-1 text-12 text-ink-soft">
+                  <span className="truncate">{org.name}</span>
+                  {org.verificationStatus === "verified" && <VerifiedBadge size={14} className="shrink-0" />}
+                </p>
+              </div>
+              <Avatar name={org.authorisedPerson} tone="brand" className="size-10" />
+            </div>
+          )}
+        </div>
       </div>
     </header>
   );

@@ -1,62 +1,29 @@
-import { HugeiconsIcon } from "@hugeicons/react";
-import {
-  Clock01Icon,
-  CheckmarkCircle01Icon,
-  AlertCircleIcon,
-  EyeIcon,
-} from "@hugeicons/core-free-icons";
-import { StatusBadge } from "@/components/dashboards/shared/StatusBadge";
-import { BADGE_VARIANT_CLASSES } from "@/components/common/Badge";
-import { formatDate } from "@/utils/formatDate";
-import { cn } from "@/lib/utils";
+import { AlertCircleIcon, CheckmarkCircle01Icon, Clock01Icon, EyeIcon } from "@hugeicons/core-free-icons";
+import { Avatar, type Tone } from "@/components/common/kit";
 import type { ActivityStatus } from "@/mock/activityData";
+import { formatDate } from "@/utils/formatDate";
 
-const STATUS_ICONS: Record<ActivityStatus, typeof Clock01Icon> = {
-  pending: Clock01Icon,
-  approved: CheckmarkCircle01Icon,
-  declined: AlertCircleIcon,
-  viewed: EyeIcon,
+const LOOK: Record<ActivityStatus, { icon: typeof Clock01Icon; tone: Tone }> = {
+  pending: { icon: Clock01Icon, tone: "warning" },
+  approved: { icon: CheckmarkCircle01Icon, tone: "success" },
+  declined: { icon: AlertCircleIcon, tone: "danger" },
+  viewed: { icon: EyeIcon, tone: "neutral" },
 };
 
 interface ActivityLogItemProps {
-  item: {
-    id: string;
-    action: string;
-    description: string;
-    timestamp: string;
-    status: ActivityStatus;
-    orgName?: string;
-  };
+  item: { id: string; action: string; description: string; timestamp: string; status: ActivityStatus };
 }
 
-// One item in an activity log. Shows an org chip when the entry carries one (admin's global feed).
+/** One divided row in an activity log. */
 export function ActivityLogItem({ item }: ActivityLogItemProps) {
+  const look = LOOK[item.status] ?? LOOK.viewed;
   return (
-    <div className="flex items-start gap-3 border-b border-border py-3.5 last:border-b-0">
-      <div
-        className={cn(
-          "flex size-9 shrink-0 items-center justify-center rounded-full",
-          BADGE_VARIANT_CLASSES[item.status]
-        )}
-      >
-        <HugeiconsIcon icon={STATUS_ICONS[item.status] ?? Clock01Icon} size={15} />
-      </div>
-      <div className="flex flex-1 items-start justify-between gap-4">
-        <div>
-          <div className="flex flex-wrap items-center gap-2">
-            <p className="text-sm font-semibold text-foreground">{item.action}</p>
-            {item.orgName && (
-              <span className="rounded-full bg-muted px-2 py-0.5 text-[11px] font-medium text-muted-foreground">
-                {item.orgName}
-              </span>
-            )}
-          </div>
-          <p className="text-[13px] text-muted-foreground">{item.description}</p>
-        </div>
-        <div className="flex shrink-0 flex-col items-end text-right">
-          <StatusBadge status={item.status} />
-          <p className="mt-1.5 text-xs text-muted-foreground/70">{formatDate(item.timestamp)}</p>
-        </div>
+    <div className="flex items-start gap-4 py-3.5">
+      <Avatar icon={look.icon} tone={look.tone} />
+      <div className="min-w-0 flex-1">
+        <p className="text-15 font-medium text-ink">{item.action}</p>
+        <p className="text-13 break-words text-ink-soft">{item.description}</p>
+        <p className="mt-0.5 text-12 text-ink-soft tabular-nums">{formatDate(item.timestamp)}</p>
       </div>
     </div>
   );

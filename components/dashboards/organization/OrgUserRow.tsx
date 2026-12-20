@@ -14,7 +14,7 @@ export function OrgUserRow({ user }: { user: OrgUser }) {
   const { removeOrgUser } = useOrgData();
 
   return (
-    <Card className="rounded-2xl">
+    <Card>
       <CardContent className="flex items-center gap-3">
         <div className="flex size-10 shrink-0 items-center justify-center rounded-full bg-accent text-accent-foreground">
           <HugeiconsIcon icon={Mail01Icon} size={16} />

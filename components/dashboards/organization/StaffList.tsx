@@ -2,14 +2,14 @@
 
 import { useCallback, useState } from "react";
 import { HugeiconsIcon } from "@hugeicons/react";
-import { Copy01Icon, Delete02Icon, Mail01Icon, UserAdd01Icon, UserGroupIcon } from "@hugeicons/core-free-icons";
+import { Copy01Icon, Delete02Icon, UserAdd01Icon, UserGroupIcon } from "@hugeicons/core-free-icons";
 import { useAuth } from "@/context/AuthContext";
 import { Badge } from "@/components/common/Badge";
 import { Button } from "@/components/common/Button";
 import { EmptyState } from "@/components/common/EmptyState";
 import { LoadingSpinner } from "@/components/common/LoadingSpinner";
 import { Modal } from "@/components/common/Modal";
-import { Card, CardContent } from "@/components/ui/card";
+import { Alert, Avatar, PageIntro, Panel } from "@/components/common/kit";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { api, ApiError, type InviteResult, type MemberView, type OrgRole } from "@/lib/api";
@@ -24,7 +24,7 @@ function InviteLink({ url }: { url: string }) {
   const [copied, setCopied] = useState(false);
   return (
     <div className="space-y-2">
-      <div className="flex items-center gap-2 rounded-lg border border-border bg-muted/40 p-2">
+      <div className="flex items-center gap-2 rounded-2xl bg-muted p-2 pl-4">
         <code className="min-w-0 flex-1 truncate text-xs text-foreground">{url}</code>
         <Button
           size="sm"
@@ -130,57 +130,44 @@ export function StaffList({ title, description }: { title: string; description: 
   const members = (data ?? []).filter((m) => m.status !== "removed");
 
   return (
-    <div className="mx-auto max-w-2xl space-y-6">
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <div>
-          <h1 className="text-xl font-semibold text-foreground">{title}</h1>
-          <p className="mt-1 text-sm text-muted-foreground">{description}</p>
-        </div>
+    <div className="max-w-3xl space-y-6">
+      <PageIntro title={title} description={description}>
         {isOrgAdmin && verified && (
-          <Button className="h-auto shrink-0 rounded-full px-4 py-2.5" onClick={openInvite}>
+          <Button onClick={openInvite}>
             <HugeiconsIcon icon={UserAdd01Icon} size={16} />
             Invite staff
           </Button>
         )}
-      </div>
+      </PageIntro>
 
       {isOrgAdmin && !verified && (
-        <p className="rounded-2xl border border-primary/20 bg-accent p-4 text-sm text-foreground">
-          You can invite your team once Karevo has verified your organisation.
-        </p>
+        <Alert tone="brand">You can invite your team once Karevo has verified your organisation.</Alert>
       )}
 
-      {rowError && <p className="text-sm text-destructive">{rowError}</p>}
+      <Alert>{rowError}</Alert>
 
       {error ? (
-        <p className="text-sm text-destructive">{error.display}</p>
+        <Alert>{error.display}</Alert>
       ) : loading && !data ? (
         <LoadingSpinner />
       ) : members.length === 0 ? (
-        <Card className="rounded-2xl">
-          <CardContent>
-            <EmptyState
+        <Panel><EmptyState
               icon={<HugeiconsIcon icon={UserGroupIcon} size={22} />}
               title="No staff yet"
               message="Invite colleagues by email to give them access."
-            />
-          </CardContent>
-        </Card>
+            /></Panel>
       ) : (
-        <div className="space-y-3">
+        <Panel>
           {members.map((m) => (
-            <Card key={m.id} className="rounded-2xl">
-              <CardContent className="flex flex-wrap items-center gap-3">
-                <div className="flex size-10 shrink-0 items-center justify-center rounded-full bg-accent text-accent-foreground">
-                  <HugeiconsIcon icon={Mail01Icon} size={16} />
-                </div>
-                <div className="min-w-0 flex-1">
-                  <p className="truncate font-semibold text-foreground">
+            <div key={m.id} className="flex flex-wrap items-center gap-x-4 gap-y-3 py-4">
+                <Avatar name={m.name} tone="brand" />
+                <div className="min-w-0 flex-1 basis-40">
+                  <p className="truncate text-15 font-medium text-ink">
                     {m.name}
                     {m.id === me?.id && <span className="font-normal text-muted-foreground"> (you)</span>}
                   </p>
                   <p className="truncate text-xs text-muted-foreground">{m.email}</p>
-                  <p className="text-xs text-muted-foreground/70">
+                  <p className="text-xs text-muted-foreground">
                     {m.status === "invited" ? "Invited" : "Joined"} {formatDateOnly(m.activatedAt ?? m.createdAt)}
                   </p>
                 </div>
@@ -207,10 +194,9 @@ export function StaffList({ title, description }: { title: string; description: 
                     </Button>
                   )}
                 </div>
-              </CardContent>
-            </Card>
+              </div>
           ))}
-        </div>
+        </Panel>
       )}
 
       <Modal open={inviteOpen} onClose={() => setInviteOpen(false)} title={inviteUrl ? `Invite link for ${form.name}` : "Invite staff"}>
@@ -243,9 +229,10 @@ export function StaffList({ title, description }: { title: string; description: 
                   <button
                     key={r}
                     type="button"
+                    aria-pressed={form.role === r}
                     onClick={() => setForm((f) => ({ ...f, role: r }))}
-                    className={`flex-1 rounded-xl border px-3 py-2 text-left text-sm ${
-                      form.role === r ? "border-primary bg-primary/5" : "border-border"
+                    className={`flex-1 rounded-2xl border-[1.5px] px-4 py-3 text-left text-14 ${
+                      form.role === r ? "border-brand-600 bg-brand-50 dark:border-brand-400 dark:bg-brand-950" : "border-cloud"
                     }`}
                   >
                     <span className="font-medium text-foreground">{r === "admin" ? "Admin" : "Staff"}</span>

@@ -6,21 +6,22 @@ import { HugeiconsIcon } from "@hugeicons/react";
 import {
   AlertCircleIcon,
   CheckmarkCircle01Icon,
+  File01Icon,
   Search01Icon,
   Upload01Icon,
   InboxIcon,
 } from "@hugeicons/core-free-icons";
 import { PatientSearchBar } from "@/components/dashboards/organization/PatientSearchBar";
 import { UploadRecordModal } from "@/components/dashboards/organization/UploadRecordModal";
-import { Badge, BADGE_VARIANT_CLASSES } from "@/components/common/Badge";
+import { Badge } from "@/components/common/Badge";
 import { Button } from "@/components/common/Button";
 import { EmptyState } from "@/components/common/EmptyState";
 import { LoadingSpinner } from "@/components/common/LoadingSpinner";
+import { Avatar, ListRow, PageIntro, Panel } from "@/components/common/kit";
 import { Card, CardContent } from "@/components/ui/card";
 import { api, ApiError, CATEGORY_LABEL, type Page, type PatientLookupView, type UploadedRecordView } from "@/lib/api";
 import { useApi } from "@/lib/useApi";
 import { formatDate } from "@/utils/formatDate";
-import { cn } from "@/lib/utils";
 
 type SearchState = "idle" | "searching" | "found" | "not-found" | "error";
 
@@ -68,18 +69,13 @@ export default function UploadRecordsPage() {
   };
 
   return (
-    <div className="mx-auto max-w-2xl space-y-6">
-      <div>
-        <h1 className="text-xl font-semibold text-foreground">Upload Records</h1>
-        <p className="mt-1 text-sm text-muted-foreground">
-          Find a patient by Karevo ID to add a record to their profile. They see it in their app straight away.
-        </p>
-      </div>
+    <div className="max-w-3xl space-y-6">
+      <PageIntro title="Upload Records" description="Find a patient by Karevo ID to add a record to their profile. They see it in their app straight away." />
 
       <PatientSearchBar onSearch={handleSearch} loading={state === "searching"} />
 
       {state === "idle" && (
-        <Card className="rounded-2xl">
+        <Card>
           <CardContent>
             <EmptyState
               icon={<HugeiconsIcon icon={Search01Icon} size={22} />}
@@ -91,17 +87,11 @@ export default function UploadRecordsPage() {
       )}
 
       {state === "found" && result && (
-        <Card className="rounded-2xl">
+        <Card>
           <CardContent className="flex flex-col gap-4">
             <div className="flex items-center justify-between gap-4">
               <div className="flex items-center gap-3">
-                <div className="flex size-11 shrink-0 items-center justify-center rounded-full bg-primary text-sm font-semibold text-primary-foreground">
-                  {result.name
-                    .split(" ")
-                    .map((p) => p[0])
-                    .slice(0, 2)
-                    .join("")}
-                </div>
+                <Avatar name={result.name} tone="brand" />
                 <div>
                   <p className="font-semibold text-foreground">{result.name}</p>
                   <p className="text-sm text-muted-foreground">{result.karevoId}</p>
@@ -110,7 +100,7 @@ export default function UploadRecordsPage() {
               <Badge label="Found" variant="approved" icon={<HugeiconsIcon icon={CheckmarkCircle01Icon} size={12} />} />
             </div>
             {justUploaded ? (
-              <p className={cn("rounded-full px-4 py-2.5 text-sm font-medium", BADGE_VARIANT_CLASSES.approved)}>
+              <p className="rounded-2xl bg-success-soft px-4 py-3 text-14 font-medium text-success">
                 Record uploaded to this patient&apos;s profile.
               </p>
             ) : (
@@ -129,18 +119,16 @@ export default function UploadRecordsPage() {
       )}
 
       {(state === "not-found" || state === "error") && (
-        <Card className="rounded-2xl">
+        <Card>
           <CardContent className="flex items-start gap-3">
-            <div className={cn("flex size-9 shrink-0 items-center justify-center rounded-full", BADGE_VARIANT_CLASSES.declined)}>
-              <HugeiconsIcon icon={AlertCircleIcon} size={17} />
-            </div>
+            <Avatar icon={AlertCircleIcon} tone="danger" />
             <div>
               <p className="text-sm font-semibold text-foreground">
                 {state === "not-found" ? "No patient found with this Karevo ID" : "Couldn't search right now"}
               </p>
               <p className="mt-0.5 text-sm text-muted-foreground">
                 {state === "not-found"
-                  ? `Check the ID (${lastQuery}) and try again. Patients find theirs on their Karevo ID card in the app.`
+                  ? `Check the ID (${lastQuery}) and try again. Patients find theirs on their Home page in the app.`
                   : errorText}
               </p>
             </div>
@@ -148,53 +136,40 @@ export default function UploadRecordsPage() {
         </Card>
       )}
 
-      <div className="space-y-3">
-        <h2 className="text-sm font-semibold text-foreground">Recently uploaded by your team</h2>
+      <Panel title="Uploaded by your team">
         {uploads.error ? (
-          <p className="text-sm text-destructive">{uploads.error.display}</p>
+          <p className="py-6 text-14 text-danger">{uploads.error.display}</p>
         ) : uploads.loading && !uploads.data ? (
           <LoadingSpinner />
         ) : rows.length === 0 ? (
-          <Card className="rounded-2xl">
-            <CardContent>
-              <EmptyState
-                icon={<HugeiconsIcon icon={InboxIcon} size={22} />}
-                title="No records uploaded yet"
-                message="Records your team uploads for patients will appear here."
-              />
-            </CardContent>
-          </Card>
+          <EmptyState
+            icon={<HugeiconsIcon icon={InboxIcon} size={28} />}
+            title="No records uploaded yet"
+            message="Records your team uploads for patients will appear here."
+          />
         ) : (
           <>
             {rows.map((record) => (
-              <Link key={record.id} href={`/dashboards/organization/patients/${record.patient.karevoId}`} className="block">
-                <Card className="rounded-2xl transition-colors hover:border-primary/30">
-                  <CardContent className="flex flex-col gap-2">
-                    <div className="flex flex-wrap items-start justify-between gap-2">
-                      <div className="min-w-0">
-                        <p className="truncate font-semibold text-foreground">{record.title ?? record.type}</p>
-                        <p className="truncate text-xs text-muted-foreground">
-                          {record.patient.name} · {record.patient.karevoId}
-                        </p>
-                      </div>
-                      <Badge label={CATEGORY_LABEL[record.category] ?? record.type} variant="neutral" />
-                    </div>
-                    <p className="text-xs text-muted-foreground">
-                      {record.type} · Uploaded {formatDate(record.receivedAt)}
-                      {record.uploadedBy && <> by {record.uploadedBy.name}</>}
-                    </p>
-                  </CardContent>
-                </Card>
-              </Link>
+              <ListRow
+                key={record.id}
+                href={`/dashboards/organization/patients/${record.patient.karevoId}`}
+                avatar={<Avatar icon={File01Icon} />}
+                title={record.title ?? record.type}
+                detail={`${record.patient.name} · ${record.patient.karevoId}`}
+                meta={`${formatDate(record.receivedAt)}${record.uploadedBy ? ` · ${record.uploadedBy.name}` : ""}`}
+                trailing={<Badge label={CATEGORY_LABEL[record.category] ?? record.type} variant="neutral" />}
+              />
             ))}
             {nextCursor && (
-              <Button variant="outline" loading={loadingMore} onClick={loadMore} className="w-full">
-                Load more
-              </Button>
+              <div className="py-4">
+                <Button variant="secondary" loading={loadingMore} onClick={loadMore} className="w-full">
+                  Load more
+                </Button>
+              </div>
             )}
           </>
         )}
-      </div>
+      </Panel>
 
       {result && (
         <UploadRecordModal

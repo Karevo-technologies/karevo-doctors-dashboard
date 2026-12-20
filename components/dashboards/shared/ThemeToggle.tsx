@@ -16,7 +16,7 @@ export function ThemeToggle() {
   }, []);
 
   if (!mounted) {
-    return <div className="size-8" aria-hidden />;
+    return <div className="size-10" aria-hidden />;
   }
 
   const isDark = resolvedTheme === "dark";
@@ -26,9 +26,9 @@ export function ThemeToggle() {
       type="button"
       onClick={() => setTheme(isDark ? "light" : "dark")}
       aria-label={isDark ? "Switch to light theme" : "Switch to dark theme"}
-      className="flex size-8 items-center justify-center rounded-full border border-border bg-muted/50 text-foreground transition-colors hover:bg-muted"
+      className="flex size-10 items-center justify-center rounded-full text-ink-soft transition-colors hover:bg-muted hover:text-ink"
     >
-      <HugeiconsIcon icon={isDark ? Sun03Icon : Moon02Icon} size={16} />
+      <HugeiconsIcon icon={isDark ? Sun03Icon : Moon02Icon} size={20} strokeWidth={1.75} />
     </button>
   );
 }

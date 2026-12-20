@@ -152,7 +152,7 @@ export function ScanPatientQrModal({ open, onClose, expectedKidNumber, onVerifie
   const scanning = cameraStatus !== "denied" && !submitting && !error;
 
   return (
-    <Modal open={open} onClose={handleClose} title="Scan Patient Visit QR">
+    <Modal open={open} onClose={handleClose} title="Check in a patient">
       <div className="space-y-4">
         <p className="text-sm text-muted-foreground">
           Ask the patient to open <span className="font-medium text-foreground">Show Visit QR</span> in
@@ -161,7 +161,7 @@ export function ScanPatientQrModal({ open, onClose, expectedKidNumber, onVerifie
         </p>
 
         {hasCamera() && cameraStatus !== "denied" && (
-          <div className="relative overflow-hidden rounded-xl border border-border bg-black">
+          <div className="relative overflow-hidden rounded-[20px] bg-black">
             <video ref={videoRef} muted playsInline className="aspect-square w-full object-cover" />
             {!scanning && (
               <div className="absolute inset-0 flex items-center justify-center bg-black/60 text-sm font-medium text-white">
@@ -175,7 +175,7 @@ export function ScanPatientQrModal({ open, onClose, expectedKidNumber, onVerifie
           <p className="text-xs text-muted-foreground">Starting camera…</p>
         )}
         {(!hasCamera() || cameraStatus === "denied") && (
-          <div className="flex items-start gap-2 rounded-lg border border-amber-200 bg-amber-50 px-3.5 py-2.5 text-xs font-medium text-amber-800">
+          <div className="flex items-start gap-2.5 rounded-2xl bg-warning-soft p-4 text-13 font-medium text-warning">
             <HugeiconsIcon icon={AlertCircleIcon} size={15} className="mt-0.5 shrink-0" />
             <span>Camera isn&apos;t available. Paste the code from the patient&apos;s device instead.</span>
           </div>
@@ -188,7 +188,6 @@ export function ScanPatientQrModal({ open, onClose, expectedKidNumber, onVerifie
               <Button
                 type="button"
                 variant="outline"
-                className="h-auto rounded-full px-4 py-2"
                 onClick={() => {
                   setError("");
                   setAttempt((n) => n + 1);
@@ -201,20 +200,21 @@ export function ScanPatientQrModal({ open, onClose, expectedKidNumber, onVerifie
         )}
 
         <form onSubmit={handleManualSubmit} className="space-y-1.5">
-          <Label>Or paste the code manually</Label>
+          <Label htmlFor="visit-code">Or paste the code manually</Label>
           <div className="flex gap-2">
             <Input
+              id="visit-code"
               value={manualCode}
               onChange={(e) => setManualCode(e.target.value)}
               placeholder="kvv1.…"
-              className="flex-1"
+              className="min-w-0 flex-1"
               disabled={submitting}
             />
             <Button
               type="submit"
               variant="outline"
               loading={submitting}
-              className="h-auto shrink-0 rounded-full px-4"
+              className="shrink-0"
             >
               Check in
             </Button>
@@ -222,7 +222,7 @@ export function ScanPatientQrModal({ open, onClose, expectedKidNumber, onVerifie
         </form>
 
         <div className="flex justify-end pt-1">
-          <Button type="button" variant="ghost" className="h-auto rounded-full px-4 py-2.5" onClick={handleClose}>
+          <Button type="button" variant="ghost"  onClick={handleClose}>
             Cancel
           </Button>
         </div>
