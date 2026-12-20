@@ -92,15 +92,17 @@ export async function api<T>(path: string, opts: Options = {}): Promise<T> {
         .join("&")
     : "";
 
+  const isForm = opts.body instanceof FormData;
   const send = () =>
     fetch(`${BASE}${path}${qs}`, {
       method: opts.method ?? "GET",
       credentials: "include",
       headers: {
-        ...(opts.body !== undefined ? { "Content-Type": "application/json" } : {}),
+        // For a form, the browser sets the Content-Type and its boundary.
+        ...(opts.body !== undefined && !isForm ? { "Content-Type": "application/json" } : {}),
         ...(accessToken ? { Authorization: `Bearer ${accessToken}` } : {}),
       },
-      body: opts.body !== undefined ? JSON.stringify(opts.body) : undefined,
+      body: isForm ? (opts.body as FormData) : opts.body !== undefined ? JSON.stringify(opts.body) : undefined,
     });
 
   let res: Response;
@@ -119,7 +121,7 @@ export async function api<T>(path: string, opts: Options = {}): Promise<T> {
   }
 
   if (!res.ok) throw await toApiError(res);
-  if (res.status === 204) return undefined as T;
+  if (res.status === 204 || res.status === 202) return undefined as T;
   return (await res.json()) as T;
 }
 
@@ -152,6 +154,24 @@ export interface OrgProfileView {
   phone: string | null;
   authorisedPerson: string | null;
   createdAt: string;
+}
+
+export type OrgDocumentType = "registration" | "licence" | "representative_id";
+
+export interface OrgDocumentView {
+  type: OrgDocumentType;
+  /** Needed before this kind of organisation can submit */
+  required: boolean;
+  file: { name: string; mimeType: string; size: number; uploadedAt: string } | null;
+}
+
+export interface OrgVerificationView {
+  status: OrgProfileView["status"];
+  /** Set while Karevo is reviewing; the documents can't change */
+  submittedAt: string | null;
+  /** What Karevo asked the organisation to fix */
+  reviewMessage: string | null;
+  documents: OrgDocumentView[];
 }
 
 export interface OrgMeView {
