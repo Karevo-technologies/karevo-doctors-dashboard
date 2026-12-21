@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { AuthActions, AuthShell, AuthTitle, FieldLabel, FormAlert, PillLink } from "@/components/auth/AuthShell";
 import { PasswordInput } from "@/components/auth/AuthInputs";
@@ -73,9 +74,12 @@ export default function LoginPage() {
               disabled={loading}
               aria-invalid={Boolean(error)}
             />
-            <p className="mt-3 text-13 leading-relaxed text-ink-soft short:mt-2">
-              Forgot it? Ask an admin at your organisation to remove you and invite you again.
-            </p>
+            <Link
+              href="/auth/forgot-password"
+              className="mt-3 inline-block rounded text-14 font-semibold text-brand-700 hover:underline short:mt-2 dark:text-brand-300"
+            >
+              Forgot password?
+            </Link>
           </div>
         </div>
 
