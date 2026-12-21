@@ -98,6 +98,7 @@ export function UploadRecordModal({ open, onClose, kidNumber, onUploaded }: Uplo
           kidNumber={kidNumber}
           onBack={() => setFormat(null)}
           onCancel={handleClose}
+          onStale={templates.reload}
           onUploaded={(r) => {
             setUploaded(r);
             onUploaded?.(r);
@@ -119,6 +120,16 @@ function FormatPicker({
   error?: string;
   onPick: (f: Format) => void;
 }) {
+  const own = (templates ?? []).filter((t) => t.id);
+  const card = (t: RecordTemplate) => (
+    <FormatCard
+      key={t.key}
+      icon={TEMPLATE_ICON[t.key] ?? NoteEditIcon}
+      title={t.name}
+      body={t.description}
+      onClick={() => onPick({ kind: "template", template: t })}
+    />
+  );
   return (
     <div className="space-y-5">
       <p className="text-sm text-muted-foreground">Choose a template, or send the record in your own format.</p>
@@ -128,15 +139,13 @@ function FormatPicker({
         <LoadingSpinner />
       ) : (
         <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-          {(templates ?? []).map((t) => (
-            <FormatCard
-              key={t.key}
-              icon={TEMPLATE_ICON[t.key] ?? NoteEditIcon}
-              title={t.name}
-              body={t.description}
-              onClick={() => onPick({ kind: "template", template: t })}
-            />
-          ))}
+          {(templates ?? []).filter((t) => !t.id).map(card)}
+        </div>
+      )}
+      {own.length > 0 && (
+        <div>
+          <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">Your templates</p>
+          <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">{own.map(card)}</div>
         </div>
       )}
       <div>
@@ -178,12 +187,15 @@ function RecordForm({
   kidNumber,
   onBack,
   onCancel,
+  onStale,
   onUploaded,
 }: {
   format: Format;
   kidNumber: string;
   onBack: () => void;
   onCancel: () => void;
+  /** The template changed or was deleted while this form was open */
+  onStale: () => void;
   onUploaded: (r: UploadedRecordView) => void;
 }) {
   const template = format.kind === "template" ? format.template : null;
@@ -263,8 +275,11 @@ function RecordForm({
       onUploaded(record);
     } catch (err) {
       if (err instanceof ApiError) {
+        const known = new Set(template?.fields.map((f) => `fields.${f.key}`));
+        const stale = template?.id && Object.keys(err.fields ?? {}).some((k) => k === "templateKey" || (k.startsWith("fields.") && !known.has(k)));
         setErrors(err.fields ?? {});
-        setError(err.display);
+        setError(stale ? "An admin changed or deleted this template. Go back and choose a format again." : err.display);
+        if (stale) onStale();
       } else {
         setError(err instanceof Error ? err.message : "Couldn't upload the record. Please try again.");
       }

@@ -4,6 +4,7 @@ import type { ReactNode } from "react";
 import { usePathname } from "next/navigation";
 import {
   Home01Icon,
+  NoteEditIcon,
   Search01Icon,
   Task01Icon,
   Clock01Icon,
@@ -32,6 +33,10 @@ const NAV_ITEMS: NavItem[] = [
   ACCOUNT_SECURITY,
 ];
 
+/** Only admins can build templates. Staff choose them when they add a record. */
+const TEMPLATES: NavItem = { href: "/dashboards/organization/templates", label: "Templates", description: "Forms your staff fill in for records", icon: NoteEditIcon };
+const ADMIN_NAV_ITEMS = NAV_ITEMS.flatMap((item) => (item.href.endsWith("/records") ? [item, TEMPLATES] : [item]));
+
 /** Until Karevo approves an organisation, the API refuses all the pages above. */
 const GET_VERIFIED: NavItem = { href: "/dashboards/organization", label: "Get verified", icon: SecurityCheckIcon, exact: true };
 const SETTINGS: NavItem = { href: "/dashboards/admin/settings", label: "Settings", icon: Settings01Icon };
@@ -53,7 +58,7 @@ export default function OrganizationDashboardLayout({ children }: { children: Re
           {pathname === SECURITY_HREF ? children : <VerificationPanel />}
         </DashboardShell>
       ) : (
-        <DashboardShell items={NAV_ITEMS} tabs={3} dashboardLabel="Organisation" checkIn searchHref="/dashboards/organization/search">
+        <DashboardShell items={isOrgAdmin ? ADMIN_NAV_ITEMS : NAV_ITEMS} tabs={3} dashboardLabel="Organisation" checkIn searchHref="/dashboards/organization/search">
           {children}
         </DashboardShell>
       )}

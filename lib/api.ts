@@ -266,6 +266,8 @@ export interface TemplateField {
 }
 
 export interface RecordTemplate {
+  /** Only on templates your organisation built itself */
+  id?: string;
   key: string;
   name: string;
   description: string;
