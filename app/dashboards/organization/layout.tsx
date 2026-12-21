@@ -1,6 +1,7 @@
 "use client";
 
 import type { ReactNode } from "react";
+import { usePathname } from "next/navigation";
 import {
   Home01Icon,
   Search01Icon,
@@ -10,12 +11,16 @@ import {
   Upload01Icon,
   SecurityCheckIcon,
   Settings01Icon,
+  SquareLock02Icon,
 } from "@hugeicons/core-free-icons";
 import { useAuth } from "@/context/AuthContext";
 import { VerificationPanel } from "@/components/dashboards/organization/VerificationPanel";
 import { DashboardShell } from "@/components/dashboards/shared/DashboardShell";
 import { ProtectedRoute } from "@/components/dashboards/shared/ProtectedRoute";
 import type { NavItem } from "@/components/dashboards/shared/Sidebar";
+
+const SECURITY_HREF = "/dashboards/organization/security";
+const ACCOUNT_SECURITY: NavItem = { href: SECURITY_HREF, label: "Account security", description: "Two-factor sign-in", icon: SquareLock02Icon };
 
 const NAV_ITEMS: NavItem[] = [
   { href: "/dashboards/organization", label: "Home", icon: Home01Icon, exact: true },
@@ -24,21 +29,28 @@ const NAV_ITEMS: NavItem[] = [
   { href: "/dashboards/organization/records", label: "Upload Records", description: "Add a record to a patient's profile", icon: Upload01Icon },
   { href: "/dashboards/organization/activity", label: "Activity Log", description: "Everything your team has done", icon: Clock01Icon },
   { href: "/dashboards/organization/users", label: "Users", description: "People who can sign in here", icon: UserGroupIcon },
+  ACCOUNT_SECURITY,
 ];
 
 /** Until Karevo approves an organisation, the API refuses all the pages above. */
-const GET_VERIFIED: NavItem = { href: "/dashboards/organization", label: "Get verified", icon: SecurityCheckIcon };
+const GET_VERIFIED: NavItem = { href: "/dashboards/organization", label: "Get verified", icon: SecurityCheckIcon, exact: true };
 const SETTINGS: NavItem = { href: "/dashboards/admin/settings", label: "Settings", icon: Settings01Icon };
 
 export default function OrganizationDashboardLayout({ children }: { children: ReactNode }) {
   const { profile, isOrgAdmin } = useAuth();
   const pending = profile?.status === "pending";
+  const pathname = usePathname();
 
   return (
     <ProtectedRoute>
       {pending ? (
-        <DashboardShell items={isOrgAdmin ? [GET_VERIFIED, SETTINGS] : [GET_VERIFIED]} tabs={2} dashboardLabel="Organisation">
-          <VerificationPanel />
+        <DashboardShell
+          items={isOrgAdmin ? [GET_VERIFIED, SETTINGS, ACCOUNT_SECURITY] : [GET_VERIFIED, ACCOUNT_SECURITY]}
+          tabs={isOrgAdmin ? 3 : 2}
+          dashboardLabel="Organisation"
+        >
+          {/* Account security works before verification; the other pages don't. */}
+          {pathname === SECURITY_HREF ? children : <VerificationPanel />}
         </DashboardShell>
       ) : (
         <DashboardShell items={NAV_ITEMS} tabs={3} dashboardLabel="Organisation" checkIn searchHref="/dashboards/organization/search">

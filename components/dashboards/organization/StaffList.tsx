@@ -64,6 +64,8 @@ export function StaffList({ title, description }: { title: string; description: 
   const [saving, setSaving] = useState(false);
 
   const [removing, setRemoving] = useState<MemberView | null>(null);
+  const [resetting, setResetting] = useState<MemberView | null>(null);
+  const [notice, setNotice] = useState("");
   const [rowError, setRowError] = useState("");
   const [busyId, setBusyId] = useState<string | null>(null);
 
@@ -127,6 +129,23 @@ export function StaffList({ title, description }: { title: string; description: 
     }
   };
 
+  const resetTwoFactor = async () => {
+    if (!resetting) return;
+    const who = resetting;
+    setBusyId(who.id);
+    setRowError("");
+    try {
+      await api(`/org/members/${who.id}/2fa/reset`, { method: "POST" });
+      setNotice(`Two-factor is off for ${who.name}. They've been signed out and can sign in with their password, then turn it on again.`);
+      reload();
+    } catch (e) {
+      setRowError(errText(e));
+    } finally {
+      setResetting(null);
+      setBusyId(null);
+    }
+  };
+
   const members = (data ?? []).filter((m) => m.status !== "removed");
 
   return (
@@ -145,6 +164,7 @@ export function StaffList({ title, description }: { title: string; description: 
       )}
 
       <Alert>{rowError}</Alert>
+      {notice && <Alert tone="brand">{notice}</Alert>}
 
       {error ? (
         <Alert>{error.display}</Alert>
@@ -177,6 +197,12 @@ export function StaffList({ title, description }: { title: string; description: 
                     label={m.status === "active" ? "Active" : "Invited"}
                     variant={m.status === "active" ? "approved" : "pending"}
                   />
+                  {m.twoFactorEnabled && <Badge label="2FA on" variant="approved" />}
+                  {isOrgAdmin && m.twoFactorEnabled && m.id !== me?.id && (
+                    <Button size="sm" variant="outline" loading={busyId === m.id} onClick={() => setResetting(m)}>
+                      Reset 2FA
+                    </Button>
+                  )}
                   {isOrgAdmin && verified && m.status === "invited" && (
                     <Button size="sm" variant="outline" loading={busyId === m.id} onClick={() => resend(m)}>
                       Resend
@@ -254,6 +280,23 @@ export function StaffList({ title, description }: { title: string; description: 
             </div>
           </div>
         )}
+      </Modal>
+
+      <Modal open={!!resetting} onClose={() => setResetting(null)} title={`Reset two-factor for ${resetting?.name ?? ""}?`}>
+        <div className="space-y-4">
+          <p className="text-sm text-muted-foreground">
+            Do this only if they&apos;ve lost their phone and you&apos;re sure it&apos;s them asking. They&apos;ll be signed out
+            everywhere and can sign in with just their password until they turn two-factor on again.
+          </p>
+          <div className="flex justify-end gap-2">
+            <Button variant="outline" onClick={() => setResetting(null)}>
+              Cancel
+            </Button>
+            <Button variant="destructive" loading={!!resetting && busyId === resetting.id} onClick={resetTwoFactor}>
+              Reset 2FA
+            </Button>
+          </div>
+        </div>
       </Modal>
 
       <Modal open={!!removing} onClose={() => setRemoving(null)} title={`Remove ${removing?.name ?? ""}?`}>

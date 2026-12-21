@@ -142,6 +142,8 @@ export interface MemberView {
   status: "invited" | "active" | string;
   createdAt: string;
   activatedAt: string | null;
+  /** Authenticator codes are asked for at sign-in */
+  twoFactorEnabled?: boolean;
 }
 
 export interface OrgProfileView {
@@ -194,6 +196,17 @@ export interface OrgAuthResponse {
   accessToken: string;
   expiresIn: number;
   me: OrgMeView;
+}
+
+/** Sign-in answers this when the staff member has two-factor on. */
+export interface OrgTwoFactorChallenge {
+  mfaRequired: true;
+  challengeToken: string;
+}
+
+export interface OrgTwoFactorSetup {
+  setupUri: string;
+  secret: string;
 }
 
 export type ShareCategory = "id" | "blood" | "allergies" | "vaccines" | "scripts" | "certificates" | "full";

@@ -101,7 +101,11 @@ export default function ForgotPasswordPage() {
             disabled={loading}
             aria-invalid={Boolean(error)}
           />
-          <FieldError>{error}</FieldError>
+          {error ? (
+            <FieldError>{error}</FieldError>
+          ) : (
+            <p className="mt-2 text-13 text-ink-soft">Use the email you sign in with. This may not be your organisation&apos;s contact email.</p>
+          )}
         </div>
         <AuthActions>
           <Button type="submit" size="lg" loading={loading}>

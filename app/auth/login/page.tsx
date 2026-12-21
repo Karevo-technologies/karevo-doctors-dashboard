@@ -4,20 +4,24 @@ import { useState, type FormEvent } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { AuthActions, AuthShell, AuthTitle, FieldLabel, FormAlert, PillLink } from "@/components/auth/AuthShell";
-import { PasswordInput } from "@/components/auth/AuthInputs";
+import { CodeInput, PasswordInput } from "@/components/auth/AuthInputs";
+import { BackButton } from "@/components/common/kit";
 import { Button } from "@/components/common/Button";
 import { Input } from "@/components/ui/input";
 import { useAuth } from "@/context/AuthContext";
 import { ApiError } from "@/lib/api";
 
 export default function LoginPage() {
-  const { login } = useAuth();
+  const { login, verifyTwoFactor } = useAuth();
   const router = useRouter();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
+  /** Set once the password is right and two-factor is on. */
+  const [challenge, setChallenge] = useState<string | null>(null);
+  const [code, setCode] = useState("");
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
@@ -26,7 +30,13 @@ export default function LoginPage() {
     setError("");
     setLoading(true);
     try {
-      await login(email.trim(), password);
+      const twoFactor = await login(email.trim(), password);
+      if (twoFactor) {
+        setChallenge(twoFactor.challengeToken);
+        setPassword("");
+        setLoading(false);
+        return;
+      }
       router.replace("/dashboards/organization");
     } catch (err) {
       setError(
@@ -37,6 +47,66 @@ export default function LoginPage() {
       setLoading(false);
     }
   };
+
+  const submitCode = async (value = code) => {
+    if (!challenge) return;
+    if (!/^\d{6}$/.test(value)) return setError("Enter the 6-digit code from your authenticator app.");
+    setError("");
+    setLoading(true);
+    try {
+      await verifyTwoFactor(challenge, value);
+      router.replace("/dashboards/organization");
+    } catch (err) {
+      if (err instanceof ApiError && err.status === 401) {
+        // The 5 minutes ran out: start again from the password.
+        setChallenge(null);
+        setCode("");
+        setError("That took too long. Please sign in again.");
+      } else {
+        setCode("");
+        setError(err instanceof ApiError ? err.display : "Something went wrong. Please try again.");
+      }
+      setLoading(false);
+    }
+  };
+
+  if (challenge) {
+    return (
+      <AuthShell>
+        <div className="mb-8 short:mb-5">
+          <BackButton
+            onClick={() => {
+              setChallenge(null);
+              setCode("");
+              setError("");
+            }}
+            label="Back"
+          />
+        </div>
+        <AuthTitle title="Enter your code" reason={error ? undefined : "Open your authenticator app and enter the 6-digit code for Karevo."} />
+        <FormAlert>{error}</FormAlert>
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            void submitCode();
+          }}
+          noValidate
+          className="flex flex-1 flex-col"
+        >
+          <div>
+            <FieldLabel htmlFor="code">Code</FieldLabel>
+            <CodeInput id="code" value={code} onChange={setCode} onComplete={(c) => void submitCode(c)} disabled={loading} invalid={Boolean(error)} />
+            <p className="mt-3 text-13 text-ink-soft">Lost your phone? Ask an admin at your organisation to reset two-factor for you.</p>
+          </div>
+          <AuthActions>
+            <Button type="submit" size="lg" loading={loading}>
+              {loading ? "Checking…" : "Sign in"}
+            </Button>
+          </AuthActions>
+        </form>
+      </AuthShell>
+    );
+  }
 
   return (
     <AuthShell>
