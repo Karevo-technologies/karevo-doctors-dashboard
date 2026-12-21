@@ -75,7 +75,15 @@ export function CodeInput({
  * one a minute). `onResend` reports its own errors and returns whether the code
  * went out.
  */
-export function ResendButton({ onResend, seconds = 60 }: { onResend: () => Promise<boolean>; seconds?: number }) {
+export function ResendButton({
+  onResend,
+  seconds = 60,
+  label = "Send a new code",
+}: {
+  onResend: () => Promise<boolean>;
+  seconds?: number;
+  label?: string;
+}) {
   const [left, setLeft] = useState(seconds);
   const [sending, setSending] = useState(false);
 
@@ -101,7 +109,7 @@ export function ResendButton({ onResend, seconds = 60 }: { onResend: () => Promi
       disabled={left > 0 || sending}
       className="text-14 font-semibold text-brand-700 disabled:font-medium disabled:text-ink-soft dark:text-brand-300"
     >
-      {sending ? "Sending…" : left > 0 ? `Send a new code in ${left}s` : "Send a new code"}
+      {sending ? "Sending…" : left > 0 ? `${label} in ${left}s` : label}
     </button>
   );
 }
@@ -138,6 +146,7 @@ export function newPasswordProblem(password: string, confirm: string) {
 
 /** A new password typed twice, with a show/hide toggle and a strength meter. */
 export function NewPasswordFields({
+  label = "Password",
   password,
   confirm,
   onPasswordChange,
@@ -145,6 +154,7 @@ export function NewPasswordFields({
   invalid,
   autoFocus = false,
 }: {
+  label?: string;
   password: string;
   confirm: string;
   onPasswordChange: (value: string) => void;
@@ -158,7 +168,7 @@ export function NewPasswordFields({
   return (
     <div className="space-y-5 short:space-y-3">
       <div>
-        <FieldLabel htmlFor="password">Password</FieldLabel>
+        <FieldLabel htmlFor="password">{label}</FieldLabel>
         <PasswordInput
           id="password"
           show={show}
