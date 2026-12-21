@@ -9,6 +9,7 @@ import {
   setSessionLostHandler,
   type MemberView,
   type OrgAuthResponse,
+  type OrgTwoFactorChallenge,
   type OrgMeView,
   type OrgProfileView,
 } from "@/lib/api";
@@ -23,13 +24,16 @@ interface AuthContextValue {
   profile: OrgProfileView | null;
   /** Replace the organisation profile after an edit. */
   setProfile: (profile: OrgProfileView) => void;
+  setMember: (member: MemberView) => void;
   /** True if the signed-in staff member is an organisation admin. */
   isOrgAdmin: boolean;
   isAuthenticated: boolean;
   /** True while the saved session is being restored on page load. */
   initializing: boolean;
-  /** Throws ApiError on failure. */
-  login: (email: string, password: string) => Promise<void>;
+  /** Throws ApiError on failure. Returns a challenge when a code from the authenticator app is needed. */
+  login: (email: string, password: string) => Promise<OrgTwoFactorChallenge | null>;
+  /** Sign-in step 2 with two-factor on. Throws ApiError on failure. */
+  verifyTwoFactor: (challengeToken: string, code: string) => Promise<void>;
   /** Start a session from an auth response (e.g. after accepting an invite). */
   startSession: (res: OrgAuthResponse) => void;
   logout: () => Promise<void>;
@@ -97,9 +101,23 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const login = useCallback(
     async (email: string, password: string) => {
-      const res = await api<OrgAuthResponse>("/org/auth/login", {
+      const res = await api<OrgAuthResponse | OrgTwoFactorChallenge>("/org/auth/login", {
         method: "POST",
         body: { email, password },
+        noRetry: true,
+      });
+      if ("mfaRequired" in res) return res;
+      startSession(res);
+      return null;
+    },
+    [startSession],
+  );
+
+  const verifyTwoFactor = useCallback(
+    async (challengeToken: string, code: string) => {
+      const res = await api<OrgAuthResponse>("/org/auth/2fa/verify", {
+        method: "POST",
+        body: { challengeToken, code },
         noRetry: true,
       });
       startSession(res);
@@ -124,6 +142,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setMe((cur) => (cur ? { ...cur, org: profile } : cur));
   }, []);
 
+  const setMember = useCallback((member: MemberView) => {
+    setMe((cur) => (cur ? { ...cur, member } : cur));
+  }, []);
+
   const switchRole = useCallback(
     (nextRole: UserRole) => {
       // Members can't open the admin view.
@@ -140,10 +162,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         member: me?.member ?? null,
         profile: me?.org ?? null,
         setProfile,
+        setMember,
         isOrgAdmin,
         isAuthenticated: !!me,
         initializing,
         login,
+        verifyTwoFactor,
         startSession,
         logout,
         switchRole,
