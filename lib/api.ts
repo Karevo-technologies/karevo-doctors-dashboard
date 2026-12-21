@@ -125,6 +125,29 @@ export async function api<T>(path: string, opts: Options = {}): Promise<T> {
   return (await res.json()) as T;
 }
 
+/** A file the API sends, such as a record's attachment, opened or saved in the browser. */
+export async function downloadFile(path: string, fallbackName: string): Promise<void> {
+  const send = () =>
+    fetch(`${BASE}${path}`, { credentials: "include", headers: accessToken ? { Authorization: `Bearer ${accessToken}` } : {} });
+  let res: Response;
+  try {
+    res = await send();
+    if (res.status === 401 && (await refreshSession())) res = await send();
+  } catch {
+    throw new ApiError(0, "NETWORK", "Can't reach Karevo right now. Check your connection.");
+  }
+  if (!res.ok) throw await toApiError(res);
+  const name = /filename\*=UTF-8''([^;]+)/.exec(res.headers.get("Content-Disposition") ?? "")?.[1];
+  const url = URL.createObjectURL(await res.blob());
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = name ? decodeURIComponent(name) : fallbackName;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 30_000);
+}
+
 /* ------------------------------------------------------------------ */
 /* Types (mirror karevo-be org DTOs)                                   */
 /* ------------------------------------------------------------------ */
@@ -209,7 +232,7 @@ export interface OrgTwoFactorSetup {
   secret: string;
 }
 
-export type ShareCategory = "id" | "blood" | "allergies" | "vaccines" | "scripts" | "certificates" | "full";
+export type ShareCategory = "id" | "blood" | "allergies" | "vaccines" | "scripts" | "certificates" | "clinical" | "full";
 
 export interface PatientLookupView extends PatientRef {
   /** Scopes covered by this organisation's active consents */
@@ -218,7 +241,43 @@ export interface PatientLookupView extends PatientRef {
   visitExpiresAt: string | null;
 }
 
+/** One filled field of a template record, with its label (D-40). */
+export interface RecordFieldValue {
+  key: string;
+  label: string;
+  section: string;
+  value: string;
+}
+
+export interface RecordAttachmentView {
+  name: string;
+  mimeType: string;
+  size: number;
+}
+
+export interface TemplateField {
+  key: string;
+  label: string;
+  kind: "text" | "longtext" | "date" | "choice";
+  section: string;
+  required?: boolean;
+  options?: string[];
+  hint?: string;
+}
+
+export interface RecordTemplate {
+  key: string;
+  name: string;
+  description: string;
+  type: string;
+  category: ShareCategory;
+  fields: TemplateField[];
+}
+
 export interface OrgRecordView {
+  template: { key: string; name: string } | null;
+  fields: RecordFieldValue[] | null;
+  attachment: RecordAttachmentView | null;
   id: string;
   title: string | null;
   type: string;
@@ -258,6 +317,10 @@ export const RECORD_TYPE_OPTIONS: { type: string; category: ShareCategory }[] = 
   { type: "Prescription", category: "scripts" },
   { type: "Allergy Record", category: "allergies" },
   { type: "Medical Certificate", category: "certificates" },
+  { type: "Medical Record", category: "clinical" },
+  { type: "General Check-up", category: "clinical" },
+  { type: "Record Release Form", category: "clinical" },
+  { type: "Patient Information Form", category: "clinical" },
 ];
 
 export const CATEGORY_LABEL: Record<ShareCategory, string> = {
@@ -267,6 +330,7 @@ export const CATEGORY_LABEL: Record<ShareCategory, string> = {
   vaccines: "Immunization records",
   scripts: "Prescriptions",
   certificates: "Certificates",
+  clinical: "Clinical notes & forms",
   full: "Full medical history",
 };
 
@@ -295,6 +359,7 @@ export const REQUESTABLE_CATEGORIES: ShareCategory[] = [
   "scripts",
   "allergies",
   "certificates",
+  "clinical",
   "full",
 ];
 
