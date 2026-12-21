@@ -8,13 +8,15 @@ interface ModalProps {
   onClose: () => void;
   title: string;
   children: ReactNode;
+  /** Wider, for long forms */
+  wide?: boolean;
 }
 
 // A reusable dialog overlay, currently used for the record request form
-export function Modal({ open, onClose, title, children }: ModalProps) {
+export function Modal({ open, onClose, title, children, wide }: ModalProps) {
   return (
     <Dialog open={open} onOpenChange={(next) => !next && onClose()}>
-      <DialogContent>
+      <DialogContent className={wide ? "max-h-[92dvh] overflow-y-auto sm:max-w-2xl" : undefined}>
         <DialogHeader>
           <DialogTitle>{title}</DialogTitle>
         </DialogHeader>
