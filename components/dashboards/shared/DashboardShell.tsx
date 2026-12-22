@@ -1,5 +1,6 @@
 "use client";
 
+import { BackupCodesReminder } from "./BackupCodesReminder";
 import { useRef, useState, type ReactNode } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { useAuth } from "@/context/AuthContext";
@@ -57,7 +58,10 @@ export function DashboardShell({ items, dashboardLabel, tabs, checkIn = false, s
       {/* lg:pl-64 makes room for the rail; pb-32 keeps content clear of the floating bar. */}
       <div className="pb-32 lg:pb-0 lg:pl-64">
         <Navbar searchHref={searchHref} />
-        <main className="mx-auto max-w-6xl px-4 pt-5 pb-6 lg:p-8">{children}</main>
+        <main className="mx-auto max-w-6xl px-4 pt-5 pb-6 lg:p-8">
+          <BackupCodesReminder />
+          {children}
+        </main>
       </div>
 
       {checkIn && (

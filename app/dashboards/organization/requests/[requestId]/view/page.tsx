@@ -110,7 +110,7 @@ export default function OrganizationRecordViewPage() {
           </CardContent>
         </Card>
       ) : (
-        <PatientRecordList records={records} />
+        <PatientRecordList records={records} patient={consent.patient} />
       )}
     </div>
   );

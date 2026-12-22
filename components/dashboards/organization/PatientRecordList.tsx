@@ -4,11 +4,12 @@ import { useState } from "react";
 import { Badge } from "@/components/common/Badge";
 import { Panel } from "@/components/common/kit";
 import { formatDate, formatDateOnly } from "@/utils/formatDate";
-import type { OrgRecordView } from "@/lib/api";
-import { RecordAttachment, RecordFields } from "./RecordFields";
+import type { OrgRecordView, PatientRef } from "@/lib/api";
+import { RecordAttachment } from "./RecordFields";
+import { PaperRecord } from "./PaperRecord";
 
-// A patient's records as the organisation sees them, each expandable to its full details.
-export function PatientRecordList({ records }: { records: OrgRecordView[] }) {
+// A patient's records as the organisation sees them, each opening as the paper form.
+export function PatientRecordList({ records, patient }: { records: OrgRecordView[]; patient: PatientRef }) {
   const [expanded, setExpanded] = useState<string | null>(null);
 
   return (
@@ -30,16 +31,11 @@ export function PatientRecordList({ records }: { records: OrgRecordView[] }) {
             </div>
             <p className="text-sm text-foreground">{record.summary}</p>
             {expanded === record.id && (
-              <div className="space-y-4 rounded-2xl bg-muted p-4 text-14 break-words">
-                {record.fields?.length ? (
-                  <RecordFields fields={record.fields} />
-                ) : (
-                  <p className="whitespace-pre-wrap text-foreground">{record.details}</p>
-                )}
-                <RecordAttachment record={record} />
-                {record.notes && (
-                  <p className="whitespace-pre-wrap text-xs text-muted-foreground">Notes: {record.notes}</p>
-                )}
+              <div className="-mx-2 space-y-4 rounded-2xl bg-muted px-2 py-4 sm:mx-0 sm:p-6">
+                <PaperRecord record={record} patient={patient} />
+                <div className="mx-auto max-w-[820px]">
+                  <RecordAttachment record={record} />
+                </div>
               </div>
             )}
             <div className="flex items-center justify-between">
