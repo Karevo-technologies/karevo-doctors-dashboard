@@ -419,8 +419,8 @@ export function toActivityItem(a: OrgActivityView) {
 
 export interface InviteResult {
   member: MemberView;
-  /** Link the invitee opens to set their password. Share it with them directly. */
-  inviteUrl: string;
+  /** When the emailed link stops working. The link itself only goes to the invitee's inbox. */
+  inviteExpiresAt: string;
 }
 
 export const ORG_KIND_LABEL: Record<OrgKind, string> = {
