@@ -15,9 +15,18 @@ const BASE = process.env.NEXT_PUBLIC_API_BASE_URL ?? "/api/v1";
 let accessToken: string | null = null;
 let refreshing: Promise<OrgAuthResponse | null> | null = null;
 let onSessionLost: (() => void) | null = null;
+let onTwoFactorRequired: (() => void) | null = null;
 
 export function setAccessToken(token: string | null) {
   accessToken = token;
+}
+
+/**
+ * Called when the API says two-factor must be set up first (D-42), e.g. after
+ * it was turned off on another device, so the app can open the setup page.
+ */
+export function setTwoFactorRequiredHandler(handler: (() => void) | null) {
+  onTwoFactorRequired = handler;
 }
 
 /** Called when a refresh fails, so the app can drop to the login page. */
@@ -120,7 +129,11 @@ export async function api<T>(path: string, opts: Options = {}): Promise<T> {
     }
   }
 
-  if (!res.ok) throw await toApiError(res);
+  if (!res.ok) {
+    const error = await toApiError(res);
+    if (error.code === "TWO_FACTOR_REQUIRED") onTwoFactorRequired?.();
+    throw error;
+  }
   if (res.status === 204 || res.status === 202) return undefined as T;
   return (await res.json()) as T;
 }

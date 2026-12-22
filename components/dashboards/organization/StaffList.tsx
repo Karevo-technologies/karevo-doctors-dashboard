@@ -286,7 +286,7 @@ export function StaffList({ title, description }: { title: string; description: 
         <div className="space-y-4">
           <p className="text-sm text-muted-foreground">
             Do this only if they&apos;ve lost their phone and you&apos;re sure it&apos;s them asking. They&apos;ll be signed out
-            everywhere and can sign in with just their password until they turn two-factor on again.
+            everywhere, and set up two-factor again with their new phone after their password next time.
           </p>
           <div className="flex justify-end gap-2">
             <Button variant="outline" onClick={() => setResetting(null)}>
