@@ -145,7 +145,7 @@ export default function PatientProfilePage() {
           </CardContent>
         </Card>
       ) : (
-        <PatientRecordList records={records} />
+        <PatientRecordList records={records} patient={{ karevoId: patient.karevoId, name: patient.name }} />
       )}
 
       <UploadRecordModal

@@ -4,37 +4,7 @@ import { useState } from "react";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { Download04Icon, FileAttachmentIcon } from "@hugeicons/core-free-icons";
 import { Button } from "@/components/common/Button";
-import { downloadFile, ApiError, type OrgRecordView, type RecordFieldValue } from "@/lib/api";
-import { formatDateOnly } from "@/utils/formatDate";
-
-const DATE = /^\d{4}-\d{2}-\d{2}$/;
-
-/** A template record's fields, grouped under their section headings. */
-export function RecordFields({ fields }: { fields: RecordFieldValue[] }) {
-  const sections: { name: string; fields: RecordFieldValue[] }[] = [];
-  for (const field of fields) {
-    const last = sections[sections.length - 1];
-    if (last?.name === field.section) last.fields.push(field);
-    else sections.push({ name: field.section, fields: [field] });
-  }
-  return (
-    <div className="space-y-4">
-      {sections.map((s) => (
-        <section key={s.name}>
-          <h4 className="mb-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">{s.name}</h4>
-          <dl className="grid grid-cols-1 gap-x-6 gap-y-2.5 sm:grid-cols-2">
-            {s.fields.map((f) => (
-              <div key={f.key} className={f.value.length > 60 || f.value.includes("\n") ? "sm:col-span-2" : undefined}>
-                <dt className="text-xs text-muted-foreground">{f.label}</dt>
-                <dd className="whitespace-pre-wrap break-words text-14 text-foreground">{DATE.test(f.value) ? formatDateOnly(f.value) : f.value}</dd>
-              </div>
-            ))}
-          </dl>
-        </section>
-      ))}
-    </div>
-  );
-}
+import { downloadFile, ApiError, type OrgRecordView } from "@/lib/api";
 
 function fileSize(bytes: number) {
   return bytes < 1024 * 1024 ? `${Math.max(1, Math.round(bytes / 1024))} KB` : `${(bytes / 1024 / 1024).toFixed(1)} MB`;
