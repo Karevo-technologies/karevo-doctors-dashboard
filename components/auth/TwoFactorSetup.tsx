@@ -4,6 +4,7 @@ import { useState, type FormEvent } from "react";
 import { QRCodeSVG } from "qrcode.react";
 import { CodeInput, PasswordInput } from "@/components/auth/AuthInputs";
 import { FieldLabel, FormAlert } from "@/components/auth/AuthShell";
+import { BackupCodeList } from "@/components/auth/BackupCodes";
 import { Button } from "@/components/common/Button";
 import { api, ApiError, type OrgTwoFactorSetup } from "@/lib/api";
 
@@ -20,6 +21,7 @@ export function TwoFactorSetup({ onDone }: { onDone: () => void }) {
   const [code, setCode] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const [backupCodes, setBackupCodes] = useState<string[] | null>(null);
 
   const run = async (fn: () => Promise<void>) => {
     setBusy(true);
@@ -46,10 +48,19 @@ export function TwoFactorSetup({ onDone }: { onDone: () => void }) {
   const confirm = (value = code) => {
     if (!/^\d{6}$/.test(value)) return setError("Enter the 6-digit code from your app.");
     void run(async () => {
-      await api("/org/me/2fa/confirm", { method: "POST", body: { code: value } });
-      onDone();
+      const res = await api<{ backupCodes: string[] }>("/org/me/2fa/confirm", { method: "POST", body: { code: value } });
+      setBackupCodes(res.backupCodes);
     });
   };
+
+  if (backupCodes) {
+    return (
+      <div className="space-y-4">
+        <p className="text-15 font-semibold text-ink">Two-factor sign-in is on. Now keep your backup codes.</p>
+        <BackupCodeList codes={backupCodes} onDone={onDone} />
+      </div>
+    );
+  }
 
   if (!setup) {
     return (
