@@ -7,6 +7,7 @@ import {
   refreshSession,
   setAccessToken,
   setSessionLostHandler,
+  setTwoFactorRequiredHandler,
   type MemberView,
   type OrgAuthResponse,
   type OrgTwoFactorChallenge,
@@ -80,6 +81,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     let cancelled = false;
     setSessionLostHandler(() => setMe(null));
+    setTwoFactorRequiredHandler(() => setMe((cur) => (cur ? { ...cur, member: { ...cur.member, twoFactorEnabled: false } } : cur)));
     refreshSession()
       .then((res) => {
         if (!cancelled && res) setMe(res.me);
@@ -90,6 +92,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return () => {
       cancelled = true;
       setSessionLostHandler(null);
+      setTwoFactorRequiredHandler(null);
     };
   }, []);
 

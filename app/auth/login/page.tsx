@@ -96,7 +96,9 @@ export default function LoginPage() {
           <div>
             <FieldLabel htmlFor="code">Code</FieldLabel>
             <CodeInput id="code" value={code} onChange={setCode} onComplete={(c) => void submitCode(c)} disabled={loading} invalid={Boolean(error)} />
-            <p className="mt-3 text-13 text-ink-soft">Lost your phone? Ask an admin at your organisation to reset two-factor for you.</p>
+            <p className="mt-3 text-13 text-ink-soft">
+              Lost your phone? Ask an admin at your organisation to reset two-factor for you. If you&apos;re the only admin, contact Karevo.
+            </p>
           </div>
           <AuthActions>
             <Button type="submit" size="lg" loading={loading}>
