@@ -2,7 +2,7 @@
 
 import { useCallback, useState } from "react";
 import { HugeiconsIcon } from "@hugeicons/react";
-import { Copy01Icon, Delete02Icon, UserAdd01Icon, UserGroupIcon } from "@hugeicons/core-free-icons";
+import { Delete02Icon, Mail01Icon, UserAdd01Icon, UserGroupIcon } from "@hugeicons/core-free-icons";
 import { useAuth } from "@/context/AuthContext";
 import { Badge } from "@/components/common/Badge";
 import { Button } from "@/components/common/Button";
@@ -20,32 +20,22 @@ function errText(e: unknown) {
   return e instanceof ApiError ? e.display : "Something went wrong. Please try again.";
 }
 
-function InviteLink({ url }: { url: string }) {
-  const [copied, setCopied] = useState(false);
+/** The invite went to their inbox. The link is never shown here, so only they can use it. */
+function InviteSent({ email, expiresAt }: { email: string; expiresAt: string }) {
   return (
-    <div className="space-y-2">
-      <div className="flex items-center gap-2 rounded-2xl bg-muted p-2 pl-4">
-        <code className="min-w-0 flex-1 truncate text-xs text-foreground">{url}</code>
-        <Button
-          size="sm"
-          variant="outline"
-          onClick={async () => {
-            try {
-              await navigator.clipboard.writeText(url);
-              setCopied(true);
-            } catch {
-              /* clipboard blocked: the link is still selectable */
-            }
-          }}
-        >
-          <HugeiconsIcon icon={Copy01Icon} size={14} />
-          {copied ? "Copied" : "Copy"}
-        </Button>
+    <div className="flex gap-3 rounded-2xl bg-muted p-4">
+      <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-brand-50 text-brand-700 dark:bg-brand-950 dark:text-brand-300">
+        <HugeiconsIcon icon={Mail01Icon} size={20} />
+      </span>
+      <div className="min-w-0 space-y-1 text-14">
+        <p className="text-foreground">
+          We&apos;ve emailed an invite to <span className="font-semibold break-all">{email}</span>.
+        </p>
+        <p className="text-muted-foreground">
+          The link in it lets them set a password and sign in. It works until {formatDateOnly(expiresAt)}. If it doesn&apos;t
+          arrive, ask them to check their spam folder, then use Resend.
+        </p>
       </div>
-      <p className="text-xs text-muted-foreground">
-        Send this link to them (email or WhatsApp). It lets them set a password and sign in. It expires, so resend it if
-        they don&apos;t use it in time.
-      </p>
     </div>
   );
 }
@@ -59,7 +49,7 @@ export function StaffList({ title, description }: { title: string; description: 
 
   const [inviteOpen, setInviteOpen] = useState(false);
   const [form, setForm] = useState<{ name: string; email: string; role: OrgRole }>({ name: "", email: "", role: "member" });
-  const [inviteUrl, setInviteUrl] = useState<string | null>(null);
+  const [sent, setSent] = useState<{ email: string; expiresAt: string } | null>(null);
   const [formError, setFormError] = useState("");
   const [saving, setSaving] = useState(false);
 
@@ -71,7 +61,7 @@ export function StaffList({ title, description }: { title: string; description: 
 
   const openInvite = () => {
     setForm({ name: "", email: "", role: "member" });
-    setInviteUrl(null);
+    setSent(null);
     setFormError("");
     setInviteOpen(true);
   };
@@ -88,7 +78,7 @@ export function StaffList({ title, description }: { title: string; description: 
         method: "POST",
         body: { name: form.name.trim(), email: form.email.trim(), role: form.role },
       });
-      setInviteUrl(res.inviteUrl);
+      setSent({ email: res.member.email, expiresAt: res.inviteExpiresAt });
       reload();
     } catch (e) {
       setFormError(errText(e));
@@ -103,7 +93,7 @@ export function StaffList({ title, description }: { title: string; description: 
     try {
       const res = await api<InviteResult>(`/org/members/${m.id}/invite`, { method: "POST" });
       setForm({ name: m.name, email: m.email, role: m.role });
-      setInviteUrl(res.inviteUrl);
+      setSent({ email: res.member.email, expiresAt: res.inviteExpiresAt });
       setFormError("");
       setInviteOpen(true);
     } catch (e) {
@@ -225,10 +215,10 @@ export function StaffList({ title, description }: { title: string; description: 
         </Panel>
       )}
 
-      <Modal open={inviteOpen} onClose={() => setInviteOpen(false)} title={inviteUrl ? `Invite link for ${form.name}` : "Invite staff"}>
-        {inviteUrl ? (
+      <Modal open={inviteOpen} onClose={() => setInviteOpen(false)} title={sent ? `Invite sent to ${form.name}` : "Invite staff"}>
+        {sent ? (
           <div className="space-y-4">
-            <InviteLink url={inviteUrl} />
+            <InviteSent email={sent.email} expiresAt={sent.expiresAt} />
             <div className="flex justify-end">
               <Button onClick={() => setInviteOpen(false)}>Done</Button>
             </div>
@@ -275,7 +265,7 @@ export function StaffList({ title, description }: { title: string; description: 
                 Cancel
               </Button>
               <Button loading={saving} onClick={sendInvite}>
-                Create invite
+                Send invite
               </Button>
             </div>
           </div>
