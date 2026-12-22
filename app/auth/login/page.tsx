@@ -4,7 +4,9 @@ import { useState, type FormEvent } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { AuthActions, AuthShell, AuthTitle, FieldLabel, FormAlert, PillLink } from "@/components/auth/AuthShell";
-import { CodeInput, PasswordInput } from "@/components/auth/AuthInputs";
+import { PasswordInput } from "@/components/auth/AuthInputs";
+import { SecondFactorInput, secondFactorReady } from "@/components/auth/BackupCodes";
+import { BACKUP_SIGN_IN_KEY } from "@/components/dashboards/organization/AccountSecurity";
 import { BackButton } from "@/components/common/kit";
 import { Button } from "@/components/common/Button";
 import { Input } from "@/components/ui/input";
@@ -22,6 +24,7 @@ export default function LoginPage() {
   /** Set once the password is right and two-factor is on. */
   const [challenge, setChallenge] = useState<string | null>(null);
   const [code, setCode] = useState("");
+  const [backup, setBackup] = useState(false);
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
@@ -50,12 +53,15 @@ export default function LoginPage() {
 
   const submitCode = async (value = code) => {
     if (!challenge) return;
-    if (!/^\d{6}$/.test(value)) return setError("Enter the 6-digit code from your authenticator app.");
+    if (!secondFactorReady(value, backup)) return setError(backup ? "Enter one of your backup codes." : "Enter the 6-digit code from your authenticator app.");
     setError("");
     setLoading(true);
     try {
-      await verifyTwoFactor(challenge, value);
-      router.replace("/dashboards/organization");
+      const backupLeft = await verifyTwoFactor(challenge, value);
+      if (backupLeft === undefined) return router.replace("/dashboards/organization");
+      // A backup code: straight to moving two-factor to a new phone.
+      sessionStorage.setItem(BACKUP_SIGN_IN_KEY, String(backupLeft));
+      router.replace("/dashboards/organization/security");
     } catch (err) {
       if (err instanceof ApiError && err.status === 401) {
         // The 5 minutes ran out: start again from the password.
@@ -83,7 +89,10 @@ export default function LoginPage() {
             label="Back"
           />
         </div>
-        <AuthTitle title="Enter your code" reason={error ? undefined : "Open your authenticator app and enter the 6-digit code for Karevo."} />
+        <AuthTitle
+          title={backup ? "Enter a backup code" : "Enter your code"}
+          reason={error ? undefined : backup ? "Use one of the backup codes you kept when you set up two-factor." : "Open your authenticator app and enter the 6-digit code for Karevo."}
+        />
         <FormAlert>{error}</FormAlert>
         <form
           onSubmit={(e) => {
@@ -94,11 +103,25 @@ export default function LoginPage() {
           className="flex flex-1 flex-col"
         >
           <div>
-            <FieldLabel htmlFor="code">Code</FieldLabel>
-            <CodeInput id="code" value={code} onChange={setCode} onComplete={(c) => void submitCode(c)} disabled={loading} invalid={Boolean(error)} />
-            <p className="mt-3 text-13 text-ink-soft">
-              Lost your phone? Ask an admin at your organisation to reset two-factor for you. If you&apos;re the only admin, contact Karevo.
-            </p>
+            <FieldLabel htmlFor="code">{backup ? "Backup code" : "Code"}</FieldLabel>
+            <SecondFactorInput
+              id="code"
+              value={code}
+              onChange={setCode}
+              onComplete={(c) => void submitCode(c)}
+              backup={backup}
+              onBackupChange={(b) => {
+                setBackup(b);
+                setError("");
+              }}
+              disabled={loading}
+              invalid={Boolean(error)}
+            />
+            {backup && (
+              <p className="mt-3 text-13 text-ink-soft">
+                No backup codes? Ask an admin at your organisation to reset two-factor for you. If you&apos;re the only admin, contact Karevo.
+              </p>
+            )}
           </div>
           <AuthActions>
             <Button type="submit" size="lg" loading={loading}>

@@ -232,6 +232,8 @@ export interface OrgAuthResponse {
   accessToken: string;
   expiresIn: number;
   me: OrgMeView;
+  /** Set when sign-in used a backup code */
+  backupCodesLeft?: number;
 }
 
 /** Sign-in answers this when the staff member has two-factor on. */

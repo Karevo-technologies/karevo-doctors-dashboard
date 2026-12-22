@@ -34,7 +34,8 @@ interface AuthContextValue {
   /** Throws ApiError on failure. Returns a challenge when a code from the authenticator app is needed. */
   login: (email: string, password: string) => Promise<OrgTwoFactorChallenge | null>;
   /** Sign-in step 2 with two-factor on. Throws ApiError on failure. */
-  verifyTwoFactor: (challengeToken: string, code: string) => Promise<void>;
+  /** Resolves to how many backup codes are left if one was used, else undefined. */
+  verifyTwoFactor: (challengeToken: string, code: string) => Promise<number | undefined>;
   /** Start a session from an auth response (e.g. after accepting an invite). */
   startSession: (res: OrgAuthResponse) => void;
   logout: () => Promise<void>;
@@ -124,6 +125,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         noRetry: true,
       });
       startSession(res);
+      return res.backupCodesLeft;
     },
     [startSession],
   );
