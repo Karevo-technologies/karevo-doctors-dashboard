@@ -13,6 +13,7 @@ import {
   SecurityCheckIcon,
   Settings01Icon,
   SquareLock02Icon,
+  CustomerSupportIcon,
 } from "@hugeicons/core-free-icons";
 import { useAuth } from "@/context/AuthContext";
 import { VerificationPanel } from "@/components/dashboards/organization/VerificationPanel";
@@ -22,6 +23,8 @@ import type { NavItem } from "@/components/dashboards/shared/Sidebar";
 
 const SECURITY_HREF = "/dashboards/organization/security";
 const ACCOUNT_SECURITY: NavItem = { href: SECURITY_HREF, label: "Account security", description: "Two-factor sign-in", icon: SquareLock02Icon };
+const SUPPORT_HREF = "/dashboards/organization/support";
+const SUPPORT: NavItem = { href: SUPPORT_HREF, label: "Help & support", tabLabel: "Help", description: "Ask Karevo for help", icon: CustomerSupportIcon };
 
 const NAV_ITEMS: NavItem[] = [
   { href: "/dashboards/organization", label: "Home", icon: Home01Icon, exact: true },
@@ -31,6 +34,7 @@ const NAV_ITEMS: NavItem[] = [
   { href: "/dashboards/organization/activity", label: "Activity Log", description: "Everything your team has done", icon: Clock01Icon },
   { href: "/dashboards/organization/users", label: "Users", description: "People who can sign in here", icon: UserGroupIcon },
   ACCOUNT_SECURITY,
+  SUPPORT,
 ];
 
 /** Only admins can build templates. Staff choose them when they add a record. */
@@ -50,12 +54,12 @@ export default function OrganizationDashboardLayout({ children }: { children: Re
     <ProtectedRoute>
       {pending ? (
         <DashboardShell
-          items={isOrgAdmin ? [GET_VERIFIED, SETTINGS, ACCOUNT_SECURITY] : [GET_VERIFIED, ACCOUNT_SECURITY]}
+          items={isOrgAdmin ? [GET_VERIFIED, SETTINGS, ACCOUNT_SECURITY, SUPPORT] : [GET_VERIFIED, ACCOUNT_SECURITY, SUPPORT]}
           tabs={isOrgAdmin ? 3 : 2}
           dashboardLabel="Organisation"
         >
-          {/* Account security works before verification; the other pages don't. */}
-          {pathname === SECURITY_HREF ? children : <VerificationPanel />}
+          {/* Account security and support work before verification; the other pages don't. */}
+          {pathname === SECURITY_HREF || pathname === SUPPORT_HREF ? children : <VerificationPanel />}
         </DashboardShell>
       ) : (
         <DashboardShell items={isOrgAdmin ? ADMIN_NAV_ITEMS : NAV_ITEMS} tabs={3} dashboardLabel="Organisation" checkIn searchHref="/dashboards/organization/search">

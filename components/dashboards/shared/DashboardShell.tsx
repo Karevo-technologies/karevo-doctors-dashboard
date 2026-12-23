@@ -1,6 +1,8 @@
 "use client";
 
+import { Announcements } from "./Announcements";
 import { BackupCodesReminder } from "./BackupCodesReminder";
+import { TermsPrompt } from "./TermsPrompt";
 import { useRef, useState, type ReactNode } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { useAuth } from "@/context/AuthContext";
@@ -59,10 +61,13 @@ export function DashboardShell({ items, dashboardLabel, tabs, checkIn = false, s
       <div className="pb-32 lg:pb-0 lg:pl-64">
         <Navbar searchHref={searchHref} />
         <main className="mx-auto max-w-6xl px-4 pt-5 pb-6 lg:p-8">
+          <Announcements />
           <BackupCodesReminder />
           {children}
         </main>
       </div>
+
+      <TermsPrompt />
 
       {checkIn && (
         <ScanPatientQrModal
