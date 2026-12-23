@@ -433,3 +433,38 @@ export const ORG_KIND_LABEL: Record<OrgKind, string> = {
   employer: "Employer",
   other: "Other",
 };
+
+// ---------- Help & support, announcements and terms ----------
+
+export type TicketStatus = "open" | "waiting" | "resolved" | "closed";
+
+export interface TicketSummary {
+  id: string;
+  /** Shown as "#1042" */
+  ref: number;
+  subject: string;
+  status: TicketStatus;
+  lastMessageAt: string;
+  createdAt: string;
+}
+
+export interface Ticket extends TicketSummary {
+  messages: { id: string; from: "you" | "karevo"; body: string; createdAt: string }[];
+}
+
+export interface ActiveBroadcast {
+  id: string;
+  title: string;
+  body: string;
+  createdAt: string;
+}
+
+export interface LegalVersion {
+  id: string;
+  document: "terms" | "privacy";
+  version: string;
+  summary: string;
+  body: string;
+  publishedAt: string;
+  acceptedAt: string | null;
+}
